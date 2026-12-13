@@ -43,6 +43,8 @@ Use `uv` for Python dependency and test execution (Python 3.11+):
 - Run tests: `uv run pytest`
 - Validate Turtle syntax: `uv run python -c "from rdflib import Graph; g = Graph().parse('ontology/robotics_ontology.ttl', format='turtle'); print(f'Triples: {len(g)}')"`
 - Never consider an ontology, ETL, or SHACL task complete until `uv run pytest` passes with zero errors.
+- Validate a candidate robot design: data graph = ontology + `data/spike_prime_45678.ttl` + design graph, shapes = `ontology/constraints.shacl.ttl`, via `pyshacl.validate(data, shacl_graph=shapes, advanced=True)`. `uv run python tests/test_shacl_constraints.py` prints the fixture summary table.
+- Designs are `lr:RobotDesign` graphs built from `lr:PartUsage`, `lr:PortConnection`, `lr:GearMesh`, `lr:MotorMount`, and `lr:DriveWheel` (see `tests/fixtures/valid_spike_prime_rover.ttl`). Ontology changes must stay additive so existing kit triples and designs remain valid.
 
 ## Modeling Conventions
 - Model parts as **modular robotics hardware** (robotics-first schema, ontology v0.2.0). Top-level roles under `:Part`: `:ControllerHub`, `:Actuator` (`:Motor`), `:Sensor`, `:Transmission` (`:SpurGear`, `:BevelGear`, `:WormGear`, `:Rack`, `:WheelHub`), `:KinematicLink` (`:Beam`, `:Frame`, `:Panel`), `:JointConnector` (`:Pin`, `:Axle`, `:StudConnector`, `:Hinge`, `:BallJoint`), `:CableAndClip`. Finer mechanical classes nest beneath these (e.g. `:FrictionPin`/`:FrictionlessPin`/`:AxlePin` under `:Pin`, `:StraightBeam`/`:AngularBeam` under `:Beam`, `:LargeMotor`/`:MediumMotor` under `:Motor`).

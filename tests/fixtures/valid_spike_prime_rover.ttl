@@ -1,0 +1,92 @@
+@prefix lr:     <https://rupam-tinkers.github.io/lego-robotics-kg/ontology#> .
+@prefix lrdata: <https://rupam-tinkers.github.io/lego-robotics-kg/data/45678-1#> .
+@prefix rover:  <https://rupam-tinkers.github.io/lego-robotics-kg/designs/rover#> .
+@prefix rdfs:   <http://www.w3.org/2000/01/rdf-schema#> .
+
+# A valid two-motor differential-drive SPIKE Prime rover. Each medium motor
+# drives a 12T gear meshing a 36T gear on the wheel axle (3:1 reduction), on a
+# frame built only from parts in the 45678-1 kit graph.
+
+rover:design a lr:RobotDesign ;
+    rdfs:label "SPIKE Prime 3:1 geared rover" ;
+    lr:hasPartUsage rover:hub , rover:leftMotor , rover:rightMotor ,
+                    rover:colorSensor , rover:distanceSensor ,
+                    rover:driverGears , rover:drivenGears , rover:wheels ,
+                    rover:frame , rover:beams , rover:motorAxles , rover:wheelAxles ,
+                    rover:pins , rover:bushes ;
+    lr:hasConnection rover:frameToBeams , rover:leftMotorMountPins , rover:rightMotorMountPins ,
+                     rover:motorAxleToDriver , rover:wheelAxleToDriven , rover:wheelAxleToWheel ,
+                     rover:sensorPins ;
+    lr:hasGearMesh rover:leftMesh , rover:rightMesh ;
+    lr:hasMotorMount rover:leftMount , rover:rightMount ;
+    lr:hasDriveWheel rover:leftWheel , rover:rightWheel .
+
+# --- Part usages (quantities within lr:inKitQuantity) -------------------------
+
+rover:hub            a lr:PartUsage ; lr:usesPart lrdata:part_45601 ; lr:usedQuantity 1 .
+rover:leftMotor      a lr:PartUsage ; lr:usesPart lrdata:part_54696 ; lr:usedQuantity 1 .
+rover:rightMotor     a lr:PartUsage ; lr:usesPart lrdata:part_54696 ; lr:usedQuantity 1 .
+rover:colorSensor    a lr:PartUsage ; lr:usesPart lrdata:part_37308 ; lr:usedQuantity 1 .
+rover:distanceSensor a lr:PartUsage ; lr:usesPart lrdata:part_37316 ; lr:usedQuantity 1 .
+rover:driverGears    a lr:PartUsage ; lr:usesPart lrdata:part_32270 ; lr:usedQuantity 2 .
+rover:drivenGears    a lr:PartUsage ; lr:usesPart lrdata:part_32498 ; lr:usedQuantity 2 .
+rover:wheels         a lr:PartUsage ; lr:usesPart lrdata:part_39367pat0001 ; lr:usedQuantity 2 .
+rover:frame          a lr:PartUsage ; lr:usesPart lrdata:part_39790 ; lr:usedQuantity 1 .
+rover:beams          a lr:PartUsage ; lr:usesPart lrdata:part_32278 ; lr:usedQuantity 2 .
+rover:motorAxles     a lr:PartUsage ; lr:usesPart lrdata:part_3705 ; lr:usedQuantity 2 .
+rover:wheelAxles     a lr:PartUsage ; lr:usesPart lrdata:part_3707 ; lr:usedQuantity 2 .
+rover:pins           a lr:PartUsage ; lr:usesPart lrdata:part_61332 ; lr:usedQuantity 16 .
+rover:bushes         a lr:PartUsage ; lr:usesPart lrdata:part_3713 ; lr:usedQuantity 4 .
+
+# --- Port connections (connector family matches socket family) ---------------
+
+rover:frameToBeams a lr:PortConnection ;
+    lr:fromUsage rover:pins ; lr:toUsage rover:frame ;
+    lr:connectorFamily "Pin" ; lr:targetSocketFamily "Pin" .
+
+rover:leftMotorMountPins a lr:PortConnection ;
+    lr:fromUsage rover:pins ; lr:toUsage rover:leftMotor ;
+    lr:connectorFamily "Pin" ; lr:targetSocketFamily "Pin" .
+
+rover:rightMotorMountPins a lr:PortConnection ;
+    lr:fromUsage rover:pins ; lr:toUsage rover:rightMotor ;
+    lr:connectorFamily "Pin" ; lr:targetSocketFamily "Pin" .
+
+rover:motorAxleToDriver a lr:PortConnection ;
+    lr:fromUsage rover:motorAxles ; lr:toUsage rover:driverGears ;
+    lr:connectorFamily "Axle" ; lr:targetSocketFamily "Axle" .
+
+rover:wheelAxleToDriven a lr:PortConnection ;
+    lr:fromUsage rover:wheelAxles ; lr:toUsage rover:drivenGears ;
+    lr:connectorFamily "Axle" ; lr:targetSocketFamily "Axle" .
+
+rover:wheelAxleToWheel a lr:PortConnection ;
+    lr:fromUsage rover:wheelAxles ; lr:toUsage rover:wheels ;
+    lr:connectorFamily "Axle" ; lr:targetSocketFamily "Axle" .
+
+rover:sensorPins a lr:PortConnection ;
+    lr:fromUsage rover:pins ; lr:toUsage rover:colorSensor ;
+    lr:connectorFamily "Pin" ; lr:targetSocketFamily "Pin" .
+
+# --- Gear meshes: 12T + 36T -> (12 + 36) / 16 * 20 = 60 LDU ------------------
+
+rover:leftMesh a lr:GearMesh ;
+    lr:driverPart lrdata:part_32270 ; lr:drivenPart lrdata:part_32498 ;
+    lr:centerDistanceLDU 60.0 .
+
+rover:rightMesh a lr:GearMesh ;
+    lr:driverPart lrdata:part_32270 ; lr:drivenPart lrdata:part_32498 ;
+    lr:centerDistanceLDU 60.0 .
+
+# --- Motor mounts: two pins through each motor's pin holes --------------------
+
+rover:leftMount  a lr:MotorMount ; lr:motorUsage rover:leftMotor ;  lr:anchorCount 2 .
+rover:rightMount a lr:MotorMount ; lr:motorUsage rover:rightMotor ; lr:anchorCount 2 .
+
+# --- Drive wheels: same wheel, same 3:1 reduction on both sides ---------------
+
+rover:leftWheel a lr:DriveWheel ;
+    lr:side "left" ; lr:wheelPart lrdata:part_39367pat0001 ; lr:effectiveGearRatio 3.0 .
+
+rover:rightWheel a lr:DriveWheel ;
+    lr:side "right" ; lr:wheelPart lrdata:part_39367pat0001 ; lr:effectiveGearRatio 3.0 .
