@@ -221,3 +221,13 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+
+# macOS
+.DS_Store
+
+# Raw Rebrickable downloads (local only; never commit)
+data/raw/*.csv
+data/raw/*.csv.gz
+
+# Generated kit instance graph IS committed
+!data/spike_prime_45678.ttl
