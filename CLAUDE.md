@@ -1,0 +1,50 @@
+# CLAUDE.md — lego-robotics-kg
+
+## Repository Purpose
+Standalone W3C Semantic Web repository for **LEGO Education SPIKE Prime (45678-1)** robotics:
+- **OWL/RDFS Ontology** (`ontology/robotics_ontology.ttl`): Functional robotics semantics (torque transmission, ports, connectors, kinematics, and candidate robot designs).
+- **ETL & Instance Graph** (`etl/build_kg.py` -> `data/spike_prime_45678.ttl`): Kit-scoped RDF triples derived from Rebrickable CSVs.
+- **Competency Queries & Visualization** (`queries/*.rq`, `viz/kg_explorer.html`): SPARQL queries and interactive PyVis graph export.
+- **SHACL Guardrails** (`ontology/constraints.shacl.ttl`): Deterministic physical and inventory constraints validated via `pyshacl`.
+
+## Canonical Namespaces
+Always use these exact prefixes across all `.ttl`, `.rq`, and Python files:
+- `@prefix lr: <https://rupam-tinkers.github.io/lego-robotics-kg/ontology#> .`
+- `@prefix lrdata: <https://rupam-tinkers.github.io/lego-robotics-kg/data/45678-1#> .`
+- `@prefix lrsh: <https://rupam-tinkers.github.io/lego-robotics-kg/shapes#> .`
+- `@prefix owl: <http://www.w3.org/2002/07/owl#> .`
+- `@prefix rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#> .`
+- `@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .`
+- `@prefix sh: <http://www.w3.org/ns/shacl#> .`
+- `@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .`
+
+## Directory Structure & Git Boundaries
+- `data/raw/` — Local Rebrickable CSVs (`inventories.csv`, `inventory_parts.csv`, `parts.csv`, `colors.csv`, `part_mappings.csv`, `color_mappings.csv`). **Never commit raw CSVs** (keep `data/raw/*.csv` and `data/raw/*.csv.gz` in `.gitignore`).
+- `data/spike_prime_45678.ttl` — Generated kit instance graph (**commit this file**).
+- `ontology/` — Hand-curated OWL ontology and SHACL constraint shapes.
+- `etl/` — Deterministic Python scripts (`rdflib`) transforming `data/raw/` into `data/`.
+- `queries/` — Standalone `.rq` SPARQL 1.1 files.
+- `viz/` — Self-contained HTML/JS graph visualizations (`pyvis`).
+- `examples/` — Validated LDraw (`.ldr`) sub-assembly outputs with `0 STEP` markers.
+- `tests/` — `pytest` suite verifying Turtle parsing, SPARQL competency queries, and SHACL validation.
+- `.gitignore` also excludes `.DS_Store` and explicitly re-includes `!data/spike_prime_45678.ttl`.
+
+## Raw CSV Schemas (`data/raw/`, read-only — never modify)
+- `inventories.csv`: `id,version,set_num` — SPIKE Prime `45678-1` has two versions (inventory ids `34280` v1, `109612` v2).
+- `inventory_parts.csv`: `inventory_id,part_num,color_id,quantity,is_spare,img_url` (~135 MB; stream it, don't load whole).
+- `parts.csv`: `part_num,name,part_cat_id,part_material`
+- `colors.csv`: `id,name,rgb,is_trans,num_parts,num_sets,y1,y2`
+- `part_mappings.csv`: `part_num,ext_system,ext_id,is_export_id,is_import_id`
+- `color_mappings.csv`: `id,ext_system,ext_id,ext_descr,is_export_id,is_import_id`
+- In both mapping files `ext_system = LD` is LDraw (others: `BL` BrickLink, `BO` BrickOwl, `LE` LEGO).
+
+## Tooling & Verification Commands
+Use `uv` for Python dependency and test execution (Python 3.11+):
+- Run tests: `uv run pytest`
+- Validate Turtle syntax: `uv run python -c "from rdflib import Graph; g = Graph().parse('ontology/robotics_ontology.ttl', format='turtle'); print(f'Triples: {len(g)}')"`
+- Never consider an ontology, ETL, or SHACL task complete until `uv run pytest` passes with zero errors.
+
+## Modeling Conventions
+- Model **mechanical function**, not just visual part categories (e.g., separate `:SpurGear` and `:BevelGear` under `:TorqueTransmitter`; separate `:FrictionPin`, `:FrictionlessPin`, and `:AxlePin` under `:Connector`).
+- Every OWL class and property must include `rdfs:label` and `rdfs:comment`.
+- Keep LDraw identifiers (`lr:ldrawId`) as `xsd:string` filenames without `.dat` extension (e.g., `"3648"` or `"3648.dat"` normalized consistently in ETL—standardize on bare ID without `.dat`).

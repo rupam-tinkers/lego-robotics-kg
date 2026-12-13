@@ -1,0 +1,19 @@
+[project]
+name = "lego-robotics-kg"
+version = "0.1.0"
+requires-python = ">=3.11"
+dependencies = [
+    "pyshacl>=0.40.2",
+    "pyvis>=0.3.2",
+    "rdflib>=7.6.0",
+]
+
+[dependency-groups]
+dev = [
+    "pytest>=9.2.0",
+]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+# pytest probes module globals for mock markers; rdflib's closed XSD namespace warns on unknown attrs.
+filterwarnings = ["ignore:Code. _mock_name is not defined in namespace XSD:UserWarning"]

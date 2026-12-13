@@ -1,0 +1,441 @@
+@prefix lr:   <https://rupam-tinkers.github.io/lego-robotics-kg/ontology#> .
+@prefix owl:  <http://www.w3.org/2002/07/owl#> .
+@prefix rdf:  <http://www.w3.org/1999/02/22-rdf-syntax-ns#> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix xsd:  <http://www.w3.org/2001/XMLSchema#> .
+
+#################################################################
+#   Ontology header
+#################################################################
+
+<https://rupam-tinkers.github.io/lego-robotics-kg/ontology>
+    a owl:Ontology ;
+    rdfs:label "LEGO Robotics Ontology"@en ;
+    rdfs:comment "Functional OWL 2 / RDFS vocabulary for LEGO Education SPIKE Prime (45678-1) robotics: parts by mechanical role, port and connector interfaces, and candidate robot designs for SHACL validation."@en ;
+    owl:versionInfo "0.1.0" .
+
+#################################################################
+#   Part hierarchy
+#################################################################
+
+lr:Part
+    a owl:Class ;
+    rdfs:label "Part"@en ;
+    rdfs:comment "A physical LEGO element as catalogued by Rebrickable, classified by its mechanical function in a robot."@en .
+
+# --- Hubs -------------------------------------------------------
+
+lr:Hub
+    a owl:Class ;
+    rdfs:subClassOf lr:Part ;
+    rdfs:label "Hub"@en ;
+    rdfs:comment "A central electronic controller that powers and coordinates motors and sensors."@en .
+
+lr:ProgrammableHub
+    a owl:Class ;
+    rdfs:subClassOf lr:Hub ;
+    rdfs:label "Programmable Hub"@en ;
+    rdfs:comment "A battery-powered hub that runs user programs and exposes LPF2 ports (e.g. the SPIKE Prime Large Hub)."@en .
+
+# --- Actuators --------------------------------------------------
+
+lr:Actuator
+    a owl:Class ;
+    rdfs:subClassOf lr:Part ;
+    rdfs:label "Actuator"@en ;
+    rdfs:comment "An electronic part that converts electrical energy into mechanical motion."@en .
+
+lr:LargeMotor
+    a owl:Class ;
+    rdfs:subClassOf lr:Actuator ;
+    rdfs:label "Large Motor"@en ;
+    rdfs:comment "A high-torque angular motor with integrated rotation sensor, connected via an LPF2 port."@en .
+
+lr:MediumMotor
+    a owl:Class ;
+    rdfs:subClassOf lr:Actuator ;
+    rdfs:label "Medium Motor"@en ;
+    rdfs:comment "A compact angular motor with integrated rotation sensor, trading torque for size and speed."@en .
+
+# --- Sensors ----------------------------------------------------
+
+lr:Sensor
+    a owl:Class ;
+    rdfs:subClassOf lr:Part ;
+    rdfs:label "Sensor"@en ;
+    rdfs:comment "An electronic part that measures a physical quantity and reports it to a hub."@en .
+
+lr:ColorSensor
+    a owl:Class ;
+    rdfs:subClassOf lr:Sensor ;
+    rdfs:label "Color Sensor"@en ;
+    rdfs:comment "A sensor that detects surface colour and reflected or ambient light intensity."@en .
+
+lr:DistanceSensor
+    a owl:Class ;
+    rdfs:subClassOf lr:Sensor ;
+    rdfs:label "Distance Sensor"@en ;
+    rdfs:comment "An ultrasonic sensor that measures the distance to an object."@en .
+
+lr:ForceSensor
+    a owl:Class ;
+    rdfs:subClassOf lr:Sensor ;
+    rdfs:label "Force Sensor"@en ;
+    rdfs:comment "A push-button sensor that measures applied force and detects press and release."@en .
+
+# --- Torque transmitters ----------------------------------------
+
+lr:TorqueTransmitter
+    a owl:Class ;
+    rdfs:subClassOf lr:Part ;
+    rdfs:label "Torque Transmitter"@en ;
+    rdfs:comment "A part whose primary function is to carry or convert rotational motion and torque."@en .
+
+lr:Gear
+    a owl:Class ;
+    rdfs:subClassOf lr:TorqueTransmitter ;
+    owl:equivalentClass [
+        a owl:Class ;
+        owl:unionOf ( lr:SpurGear lr:BevelGear lr:WormGear )
+    ] ;
+    rdfs:label "Gear"@en ;
+    rdfs:comment "A toothed torque transmitter that meshes with another gear; the union of spur, bevel and worm gears."@en .
+
+lr:SpurGear
+    a owl:Class ;
+    rdfs:subClassOf lr:TorqueTransmitter , lr:Gear ;
+    rdfs:label "Spur Gear"@en ;
+    rdfs:comment "A gear with straight teeth that meshes with another gear on a parallel axis."@en .
+
+lr:BevelGear
+    a owl:Class ;
+    rdfs:subClassOf lr:TorqueTransmitter , lr:Gear ;
+    rdfs:label "Bevel Gear"@en ;
+    rdfs:comment "A gear with angled teeth that transmits rotation between intersecting (typically perpendicular) axes."@en .
+
+lr:WormGear
+    a owl:Class ;
+    rdfs:subClassOf lr:TorqueTransmitter , lr:Gear ;
+    rdfs:label "Worm Gear"@en ;
+    rdfs:comment "A single-start screw-like gear that drives a spur gear at a perpendicular axis with high reduction and self-locking."@en .
+
+lr:Axle
+    a owl:Class ;
+    rdfs:subClassOf lr:TorqueTransmitter ;
+    rdfs:label "Axle"@en ;
+    rdfs:comment "A cross-section shaft that transmits torque between parts mounted on it."@en .
+
+lr:Wheel
+    a owl:Class ;
+    rdfs:subClassOf lr:TorqueTransmitter ;
+    rdfs:label "Wheel"@en ;
+    rdfs:comment "A rotating part (rim and/or tyre) that converts axle torque into linear motion against a surface."@en .
+
+# --- Structural elements ----------------------------------------
+
+lr:StructuralElement
+    a owl:Class ;
+    rdfs:subClassOf lr:Part ;
+    rdfs:label "Structural Element"@en ;
+    rdfs:comment "A rigid part that forms the load-bearing chassis or frame of a robot."@en .
+
+lr:StraightBeam
+    a owl:Class ;
+    rdfs:subClassOf lr:StructuralElement ;
+    rdfs:label "Straight Beam"@en ;
+    rdfs:comment "A straight studless Technic beam with a row of pin holes."@en .
+
+lr:AngularBeam
+    a owl:Class ;
+    rdfs:subClassOf lr:StructuralElement ;
+    rdfs:label "Angular Beam"@en ;
+    rdfs:comment "A bent studless Technic beam (e.g. L-shaped or 3x5) used to create angled structures."@en .
+
+lr:Frame
+    a owl:Class ;
+    rdfs:subClassOf lr:StructuralElement ;
+    rdfs:label "Frame"@en ;
+    rdfs:comment "A closed rectangular Technic frame providing rigid multi-directional mounting points."@en .
+
+# --- Connectors -------------------------------------------------
+
+lr:Connector
+    a owl:Class ;
+    rdfs:subClassOf lr:Part ;
+    rdfs:label "Connector"@en ;
+    rdfs:comment "A small part that joins two or more other parts through their holes or ports."@en .
+
+lr:FrictionPin
+    a owl:Class ;
+    rdfs:subClassOf lr:Connector ;
+    rdfs:label "Friction Pin"@en ;
+    rdfs:comment "A pin with friction ridges that resists rotation, used for rigid joints."@en .
+
+lr:FrictionlessPin
+    a owl:Class ;
+    rdfs:subClassOf lr:Connector ;
+    rdfs:label "Frictionless Pin"@en ;
+    rdfs:comment "A smooth pin that permits free rotation, used for pivots and hinges."@en .
+
+lr:AxlePin
+    a owl:Class ;
+    rdfs:subClassOf lr:Connector ;
+    rdfs:label "Axle Pin"@en ;
+    rdfs:comment "A connector with a pin on one end and an axle on the other, bridging pin holes and axle holes."@en .
+
+lr:Bush
+    a owl:Class ;
+    rdfs:subClassOf lr:Connector ;
+    rdfs:label "Bush"@en ;
+    rdfs:comment "A collar that slides onto an axle to fix its position or space parts along it."@en .
+
+# --- Cables -----------------------------------------------------
+
+lr:CableAndClip
+    a owl:Class ;
+    rdfs:subClassOf lr:Part ;
+    rdfs:label "Cable and Clip"@en ;
+    rdfs:comment "A cable, cable clip or cable-management part that routes wiring without carrying load."@en .
+
+[] a owl:AllDisjointClasses ;
+    owl:members ( lr:Hub lr:Actuator lr:Sensor lr:TorqueTransmitter
+                  lr:StructuralElement lr:Connector lr:CableAndClip ) .
+
+#################################################################
+#   Ports & interfaces
+#################################################################
+
+lr:PortType
+    a owl:Class ;
+    rdfs:label "Port Type"@en ;
+    rdfs:comment "A kind of physical or electrical interface through which parts connect to one another."@en .
+
+lr:PinHole
+    a owl:NamedIndividual , lr:PortType ;
+    rdfs:label "Pin Hole"@en ;
+    rdfs:comment "A round Technic hole that accepts pins and permits rotation."@en .
+
+lr:AxleHole
+    a owl:NamedIndividual , lr:PortType ;
+    rdfs:label "Axle Hole"@en ;
+    rdfs:comment "A cross-shaped hole that accepts an axle and locks rotation to it."@en .
+
+lr:Stud
+    a owl:NamedIndividual , lr:PortType ;
+    rdfs:label "Stud"@en ;
+    rdfs:comment "A classic System stud that clutches into an anti-stud."@en .
+
+lr:LPF2Port
+    a owl:NamedIndividual , lr:PortType ;
+    rdfs:label "LPF2 Port"@en ;
+    rdfs:comment "A LEGO Powered Up (Power Functions 2) electrical port for hubs, motors and sensors."@en .
+
+[] a owl:AllDifferent ;
+    owl:distinctMembers ( lr:PinHole lr:AxleHole lr:Stud lr:LPF2Port ) .
+
+#################################################################
+#   Robot design & validation classes
+#################################################################
+
+lr:RobotDesign
+    a owl:Class ;
+    rdfs:label "Robot Design"@en ;
+    rdfs:comment "A candidate robot build composed of part usages, connections and gear meshes, validated against kit inventory and physical constraints."@en .
+
+lr:PartUsage
+    a owl:Class ;
+    rdfs:label "Part Usage"@en ;
+    rdfs:comment "A reified statement that a robot design uses a given quantity of a particular part."@en .
+
+lr:Connection
+    a owl:Class ;
+    rdfs:label "Connection"@en ;
+    rdfs:comment "A reified physical joint between two parts in a robot design, optionally via a connector at a port type."@en .
+
+lr:GearMeshPair
+    a owl:Class ;
+    rdfs:label "Gear Mesh Pair"@en ;
+    rdfs:comment "A reified meshing of a driver gear with a driven gear in a robot design, with its axle centre distance."@en .
+
+[] a owl:AllDisjointClasses ;
+    owl:members ( lr:Part lr:PortType lr:RobotDesign lr:PartUsage lr:Connection lr:GearMeshPair ) .
+
+#################################################################
+#   Datatype properties — part catalogue
+#################################################################
+
+lr:rebrickablePartNum
+    a owl:DatatypeProperty , owl:FunctionalProperty ;
+    rdfs:label "Rebrickable part number"@en ;
+    rdfs:comment "The Rebrickable part_num identifier of a part (e.g. \"3648b\")."@en ;
+    rdfs:domain lr:Part ;
+    rdfs:range xsd:string .
+
+lr:ldrawId
+    a owl:DatatypeProperty ;
+    rdfs:label "LDraw ID"@en ;
+    rdfs:comment "The LDraw part filename without the .dat extension (e.g. \"3648\")."@en ;
+    rdfs:domain lr:Part ;
+    rdfs:range xsd:string .
+
+lr:partName
+    a owl:DatatypeProperty ;
+    rdfs:label "part name"@en ;
+    rdfs:comment "The human-readable Rebrickable name of a part."@en ;
+    rdfs:domain lr:Part ;
+    rdfs:range xsd:string .
+
+lr:colorName
+    a owl:DatatypeProperty ;
+    rdfs:label "colour name"@en ;
+    rdfs:comment "The Rebrickable colour name of a part as it appears in the kit."@en ;
+    rdfs:domain lr:Part ;
+    rdfs:range xsd:string .
+
+lr:ldrawColorCode
+    a owl:DatatypeProperty ;
+    rdfs:label "LDraw colour code"@en ;
+    rdfs:comment "The numeric LDraw colour code of a part as it appears in the kit."@en ;
+    rdfs:domain lr:Part ;
+    rdfs:range xsd:integer .
+
+lr:inKitQuantity
+    a owl:DatatypeProperty , owl:FunctionalProperty ;
+    rdfs:label "in-kit quantity"@en ;
+    rdfs:comment "The number of this part (non-spare) supplied in the 45678-1 kit inventory."@en ;
+    rdfs:domain lr:Part ;
+    rdfs:range xsd:integer .
+
+lr:hasToothCount
+    a owl:DatatypeProperty , owl:FunctionalProperty ;
+    rdfs:label "has tooth count"@en ;
+    rdfs:comment "The number of teeth on a gear (1 for a single-start worm gear)."@en ;
+    rdfs:domain lr:Gear ;
+    rdfs:range xsd:integer .
+
+lr:hasLengthStuds
+    a owl:DatatypeProperty , owl:FunctionalProperty ;
+    rdfs:label "has length (studs)"@en ;
+    rdfs:comment "The nominal length of a part in LEGO stud units (1 stud = 8 mm), e.g. axle or beam length."@en ;
+    rdfs:domain lr:Part ;
+    rdfs:range xsd:decimal .
+
+lr:portCount
+    a owl:DatatypeProperty ;
+    rdfs:label "port count"@en ;
+    rdfs:comment "The number of ports or holes a part exposes (e.g. 6 LPF2 ports on the Large Hub, 15 pin holes on a 15-long beam)."@en ;
+    rdfs:domain lr:Part ;
+    rdfs:range xsd:integer .
+
+#################################################################
+#   Object properties — part interfaces
+#################################################################
+
+lr:hasPortType
+    a owl:ObjectProperty ;
+    rdfs:label "has port type"@en ;
+    rdfs:comment "Relates a part to a kind of interface it exposes for connection."@en ;
+    rdfs:domain lr:Part ;
+    rdfs:range lr:PortType .
+
+lr:acceptsConnector
+    a owl:ObjectProperty ;
+    rdfs:label "accepts connector"@en ;
+    rdfs:comment "Relates a port type to a connector part that can be inserted into it (e.g. PinHole accepts a friction pin)."@en ;
+    rdfs:domain lr:PortType ;
+    rdfs:range lr:Connector .
+
+lr:meshesWith
+    a owl:ObjectProperty , owl:SymmetricProperty ;
+    rdfs:label "meshes with"@en ;
+    rdfs:comment "States that two gears are mechanically compatible for meshing teeth."@en ;
+    rdfs:domain lr:Gear ;
+    rdfs:range lr:Gear .
+
+#################################################################
+#   Object & datatype properties — robot designs
+#################################################################
+
+lr:hasPartUsage
+    a owl:ObjectProperty ;
+    rdfs:label "has part usage"@en ;
+    rdfs:comment "Relates a robot design to one of its part usages."@en ;
+    rdfs:domain lr:RobotDesign ;
+    rdfs:range lr:PartUsage .
+
+lr:usesPart
+    a owl:ObjectProperty , owl:FunctionalProperty ;
+    rdfs:label "uses part"@en ;
+    rdfs:comment "Relates a part usage to the catalogue part it refers to."@en ;
+    rdfs:domain lr:PartUsage ;
+    rdfs:range lr:Part .
+
+lr:usedQuantity
+    a owl:DatatypeProperty , owl:FunctionalProperty ;
+    rdfs:label "used quantity"@en ;
+    rdfs:comment "The number of copies of the referenced part required by a part usage."@en ;
+    rdfs:domain lr:PartUsage ;
+    rdfs:range xsd:integer .
+
+lr:hasConnection
+    a owl:ObjectProperty ;
+    rdfs:label "has connection"@en ;
+    rdfs:comment "Relates a robot design to one of its physical connections."@en ;
+    rdfs:domain lr:RobotDesign ;
+    rdfs:range lr:Connection .
+
+lr:fromPart
+    a owl:ObjectProperty , owl:FunctionalProperty ;
+    rdfs:label "from part"@en ;
+    rdfs:comment "The first part joined by a connection."@en ;
+    rdfs:domain lr:Connection ;
+    rdfs:range lr:Part .
+
+lr:toPart
+    a owl:ObjectProperty , owl:FunctionalProperty ;
+    rdfs:label "to part"@en ;
+    rdfs:comment "The second part joined by a connection."@en ;
+    rdfs:domain lr:Connection ;
+    rdfs:range lr:Part .
+
+lr:viaConnector
+    a owl:ObjectProperty ;
+    rdfs:label "via connector"@en ;
+    rdfs:comment "The connector part (pin, axle pin, bush) used to make a connection."@en ;
+    rdfs:domain lr:Connection ;
+    rdfs:range lr:Connector .
+
+lr:atPortType
+    a owl:ObjectProperty ;
+    rdfs:label "at port type"@en ;
+    rdfs:comment "The kind of interface at which a connection is made."@en ;
+    rdfs:domain lr:Connection ;
+    rdfs:range lr:PortType .
+
+lr:hasGearMesh
+    a owl:ObjectProperty ;
+    rdfs:label "has gear mesh"@en ;
+    rdfs:comment "Relates a robot design to one of its gear mesh pairs."@en ;
+    rdfs:domain lr:RobotDesign ;
+    rdfs:range lr:GearMeshPair .
+
+lr:driverGear
+    a owl:ObjectProperty , owl:FunctionalProperty ;
+    rdfs:label "driver gear"@en ;
+    rdfs:comment "The input gear of a gear mesh pair, on the powered axle."@en ;
+    rdfs:domain lr:GearMeshPair ;
+    rdfs:range lr:Gear .
+
+lr:drivenGear
+    a owl:ObjectProperty , owl:FunctionalProperty ;
+    rdfs:label "driven gear"@en ;
+    rdfs:comment "The output gear of a gear mesh pair, turned by the driver gear."@en ;
+    rdfs:domain lr:GearMeshPair ;
+    rdfs:range lr:Gear .
+
+lr:centerDistanceStuds
+    a owl:DatatypeProperty , owl:FunctionalProperty ;
+    rdfs:label "centre distance (studs)"@en ;
+    rdfs:comment "The distance between driver and driven axle centres in stud units; for Technic spur gears this should equal (teeth_a + teeth_b) / 16."@en ;
+    rdfs:domain lr:GearMeshPair ;
+    rdfs:range xsd:decimal .
