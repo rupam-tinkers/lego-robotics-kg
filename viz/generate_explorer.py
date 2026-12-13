@@ -32,19 +32,20 @@ MAX_CELL_WIDTH = 34
 
 # (root class, functional group); the first root found among a class's ancestors wins.
 GROUP_ROOTS = (
-    (LR.Hub, "Hub & Actuators"),
-    (LR.Actuator, "Hub & Actuators"),
+    (LR.ControllerHub, "Controller Hub"),
+    (LR.Actuator, "Actuators"),
     (LR.Sensor, "Sensors"),
-    (LR.TorqueTransmitter, "Gears & Wheels"),
-    (LR.StructuralElement, "Beams & Frames"),
-    (LR.Connector, "Connectors"),
+    (LR.Transmission, "Transmission"),
+    (LR.KinematicLink, "Kinematic Links"),
+    (LR.JointConnector, "Joint Connectors"),
 )
 GROUP_COLORS = {
-    "Hub & Actuators": "#d95f02",
+    "Controller Hub": "#d95f02",
+    "Actuators": "#e7298a",
     "Sensors": "#1b9e77",
-    "Gears & Wheels": "#e6ab02",
-    "Beams & Frames": "#3b6fb6",
-    "Connectors": "#8e5fb5",
+    "Transmission": "#e6ab02",
+    "Kinematic Links": "#3b6fb6",
+    "Joint Connectors": "#8e5fb5",
     "Other": "#8c8c8c",
 }
 PORT_COLOR = "#2b2b2b"
@@ -266,6 +267,36 @@ def header_html() -> str:
     )
 
 
+def class_counts(g: Graph) -> list[dict]:
+    """Depth-first walk of the lr:Part hierarchy with kit instance and piece counts."""
+    def subtree(cls) -> set:
+        return set(g.transitive_subjects(RDFS.subClassOf, cls))
+
+    def pieces(classes: set) -> int:
+        return sum(g.value(p, LR.inKitQuantity).toPython()
+                   for c in classes for p in g.subjects(RDF.type, c))
+
+    rows = []
+
+    def visit(cls, depth: int) -> None:
+        classes = subtree(cls)
+        rows.append({
+            "class": curie(cls),
+            "label": label_of(g, cls),
+            "depth": depth,
+            "direct": sum(1 for _ in g.subjects(RDF.type, cls)),
+            "total": sum(1 for c in classes for _ in g.subjects(RDF.type, c)),
+            "pieces": pieces(classes),
+        })
+        children = [c for c in g.subjects(RDFS.subClassOf, cls)
+                    if isinstance(c, URIRef) and cls in direct_parents(g, c)]
+        for child in sorted(children, key=lambda c: label_of(g, c)):
+            visit(child, depth + 1)
+
+    visit(LR.Part, 0)
+    return rows
+
+
 def render_explorer(g: Graph) -> str:
     page = build_network(g).generate_html(notebook=False)
     assert NETWORK_INIT in page, "pyvis template changed; tooltip fix cannot be injected"
@@ -283,15 +314,28 @@ def main() -> None:
     args.out_dir.mkdir(parents=True, exist_ok=True)
 
     g = load_graph()
-    results = {}
+    results, failures = {}, {}
     for path in sorted(QUERY_DIR.glob("*.rq")):
-        result = run_query(g, path)
+        try:
+            result = run_query(g, path)
+        except Exception as exc:  # report every broken query, not just the first
+            failures[path.name] = f"{type(exc).__name__}: {exc}"
+            print(f"\n== {path.name} FAILED\n   {failures[path.name]}")
+            continue
         results[path.stem] = result
         print(f"\n== {path.name} ({result['row_count']} rows)\n   {result['description']}\n")
         print(render_table(result["variables"], result["rows"]))
 
+    counts = class_counts(g)
+    print("\n== Instance counts per robotics class (direct = typed exactly; total includes subclasses)\n")
+    print(render_table(
+        ["class", "direct", "total", "pieces"],
+        [{"class": "  " * c["depth"] + c["label"], "direct": c["direct"],
+          "total": c["total"], "pieces": c["pieces"]} for c in counts],
+    ))
+
     payload = {
-        "meta": {"set_num": "45678-1", "triples": len(g)},
+        "meta": {"set_num": "45678-1", "triples": len(g), "class_counts": counts},
         "queries": results,
     }
     json_path = args.out_dir / "query_results.json"
@@ -301,6 +345,9 @@ def main() -> None:
     html_path.write_text(render_explorer(g), encoding="utf-8")
 
     print(f"\nWrote {json_path}\nWrote {html_path} ({html_path.stat().st_size // 1024} KB)")
+    print(f"Queries: {len(results) + len(failures)} run, {len(failures)} failed")
+    if failures:
+        raise SystemExit(1)
 
 
 if __name__ == "__main__":

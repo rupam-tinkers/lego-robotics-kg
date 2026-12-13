@@ -1,6 +1,7 @@
 # Competency query 1: speed-reduction gear pairs available in the SPIKE Prime kit.
 # Every ordered (driver, driven) pair of distinct spur/bevel gears whose
-# driven:driver tooth ratio exceeds 2:1. Works on the merged ontology + kit graph.
+# driven:driver tooth ratio exceeds 2:1. Spur and bevel gears are lr:Transmission
+# parts (via lr:Gear). Works on the merged ontology + kit graph.
 PREFIX lr: <https://rupam-tinkers.github.io/lego-robotics-kg/ontology#>
 
 SELECT ?driverName ?driverLdrawId ?driverTeeth

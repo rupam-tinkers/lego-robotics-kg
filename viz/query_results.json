@@ -1,7 +1,273 @@
 {
   "meta": {
     "set_num": "45678-1",
-    "triples": 1218
+    "triples": 1322,
+    "class_counts": [
+      {
+        "class": "lr:Part",
+        "label": "Part",
+        "depth": 0,
+        "direct": 20,
+        "total": 94,
+        "pieces": 524
+      },
+      {
+        "class": "lr:Actuator",
+        "label": "Actuator",
+        "depth": 1,
+        "direct": 0,
+        "total": 2,
+        "pieces": 3
+      },
+      {
+        "class": "lr:Motor",
+        "label": "Motor",
+        "depth": 2,
+        "direct": 0,
+        "total": 2,
+        "pieces": 3
+      },
+      {
+        "class": "lr:LargeMotor",
+        "label": "Large Motor",
+        "depth": 3,
+        "direct": 1,
+        "total": 1,
+        "pieces": 1
+      },
+      {
+        "class": "lr:MediumMotor",
+        "label": "Medium Motor",
+        "depth": 3,
+        "direct": 1,
+        "total": 1,
+        "pieces": 2
+      },
+      {
+        "class": "lr:CableAndClip",
+        "label": "Cable and Clip",
+        "depth": 1,
+        "direct": 2,
+        "total": 2,
+        "pieces": 18
+      },
+      {
+        "class": "lr:ControllerHub",
+        "label": "Controller Hub",
+        "depth": 1,
+        "direct": 1,
+        "total": 1,
+        "pieces": 1
+      },
+      {
+        "class": "lr:JointConnector",
+        "label": "Joint Connector",
+        "depth": 1,
+        "direct": 12,
+        "total": 31,
+        "pieces": 316
+      },
+      {
+        "class": "lr:Axle",
+        "label": "Axle",
+        "depth": 2,
+        "direct": 8,
+        "total": 8,
+        "pieces": 53
+      },
+      {
+        "class": "lr:BallJoint",
+        "label": "Ball Joint",
+        "depth": 2,
+        "direct": 1,
+        "total": 1,
+        "pieces": 6
+      },
+      {
+        "class": "lr:Hinge",
+        "label": "Hinge",
+        "depth": 2,
+        "direct": 0,
+        "total": 0,
+        "pieces": 0
+      },
+      {
+        "class": "lr:Pin",
+        "label": "Pin",
+        "depth": 2,
+        "direct": 0,
+        "total": 5,
+        "pieces": 161
+      },
+      {
+        "class": "lr:AxlePin",
+        "label": "Axle Pin",
+        "depth": 3,
+        "direct": 2,
+        "total": 2,
+        "pieces": 45
+      },
+      {
+        "class": "lr:FrictionPin",
+        "label": "Friction Pin",
+        "depth": 3,
+        "direct": 3,
+        "total": 3,
+        "pieces": 116
+      },
+      {
+        "class": "lr:FrictionlessPin",
+        "label": "Frictionless Pin",
+        "depth": 3,
+        "direct": 0,
+        "total": 0,
+        "pieces": 0
+      },
+      {
+        "class": "lr:StudConnector",
+        "label": "Stud Connector",
+        "depth": 2,
+        "direct": 5,
+        "total": 5,
+        "pieces": 33
+      },
+      {
+        "class": "lr:KinematicLink",
+        "label": "Kinematic Link",
+        "depth": 1,
+        "direct": 0,
+        "total": 24,
+        "pieces": 107
+      },
+      {
+        "class": "lr:Beam",
+        "label": "Beam",
+        "depth": 2,
+        "direct": 0,
+        "total": 17,
+        "pieces": 91
+      },
+      {
+        "class": "lr:AngularBeam",
+        "label": "Angular Beam",
+        "depth": 3,
+        "direct": 8,
+        "total": 8,
+        "pieces": 44
+      },
+      {
+        "class": "lr:StraightBeam",
+        "label": "Straight Beam",
+        "depth": 3,
+        "direct": 9,
+        "total": 9,
+        "pieces": 47
+      },
+      {
+        "class": "lr:Frame",
+        "label": "Frame",
+        "depth": 2,
+        "direct": 5,
+        "total": 5,
+        "pieces": 12
+      },
+      {
+        "class": "lr:Panel",
+        "label": "Panel",
+        "depth": 2,
+        "direct": 2,
+        "total": 2,
+        "pieces": 4
+      },
+      {
+        "class": "lr:Sensor",
+        "label": "Sensor",
+        "depth": 1,
+        "direct": 0,
+        "total": 3,
+        "pieces": 3
+      },
+      {
+        "class": "lr:ColorSensor",
+        "label": "Color Sensor",
+        "depth": 2,
+        "direct": 1,
+        "total": 1,
+        "pieces": 1
+      },
+      {
+        "class": "lr:DistanceSensor",
+        "label": "Distance Sensor",
+        "depth": 2,
+        "direct": 1,
+        "total": 1,
+        "pieces": 1
+      },
+      {
+        "class": "lr:ForceSensor",
+        "label": "Force Sensor",
+        "depth": 2,
+        "direct": 1,
+        "total": 1,
+        "pieces": 1
+      },
+      {
+        "class": "lr:Transmission",
+        "label": "Transmission",
+        "depth": 1,
+        "direct": 3,
+        "total": 11,
+        "pieces": 32
+      },
+      {
+        "class": "lr:Gear",
+        "label": "Gear",
+        "depth": 2,
+        "direct": 0,
+        "total": 4,
+        "pieces": 12
+      },
+      {
+        "class": "lr:BevelGear",
+        "label": "Bevel Gear",
+        "depth": 3,
+        "direct": 4,
+        "total": 4,
+        "pieces": 12
+      },
+      {
+        "class": "lr:SpurGear",
+        "label": "Spur Gear",
+        "depth": 3,
+        "direct": 0,
+        "total": 0,
+        "pieces": 0
+      },
+      {
+        "class": "lr:WormGear",
+        "label": "Worm Gear",
+        "depth": 3,
+        "direct": 0,
+        "total": 0,
+        "pieces": 0
+      },
+      {
+        "class": "lr:Rack",
+        "label": "Rack",
+        "depth": 2,
+        "direct": 1,
+        "total": 1,
+        "pieces": 2
+      },
+      {
+        "class": "lr:WheelHub",
+        "label": "Wheel Hub",
+        "depth": 2,
+        "direct": 3,
+        "total": 3,
+        "pieces": 9
+      }
+    ]
   },
   "queries": {
     "01_gear_ratios": {
@@ -46,7 +312,7 @@
     },
     "02_motors_and_sensors": {
       "file": "queries/02_motors_and_sensors.rq",
-      "description": "Competency query 2: the electronics in the kit (hub, motors, sensors).",
+      "description": "Competency query 2: the robot's electronics (controller hub, actuators, sensors).",
       "variables": [
         "part",
         "type",
@@ -67,6 +333,16 @@
           "ldrawId": "37308c01",
           "quantity": 1,
           "portCount": null,
+          "portTypes": "LPF2 Port, Pin Hole"
+        },
+        {
+          "part": "https://rupam-tinkers.github.io/lego-robotics-kg/data/45678-1#part_45601",
+          "type": "https://rupam-tinkers.github.io/lego-robotics-kg/ontology#ControllerHub",
+          "typeLabel": "Controller Hub",
+          "partName": "Hub, Programmable, SPIKE 6-Port",
+          "ldrawId": "45601",
+          "quantity": 1,
+          "portCount": 6,
           "portTypes": "LPF2 Port, Pin Hole"
         },
         {
@@ -108,22 +384,12 @@
           "quantity": 2,
           "portCount": null,
           "portTypes": "Axle Hole, LPF2 Port, Pin Hole"
-        },
-        {
-          "part": "https://rupam-tinkers.github.io/lego-robotics-kg/data/45678-1#part_45601",
-          "type": "https://rupam-tinkers.github.io/lego-robotics-kg/ontology#ProgrammableHub",
-          "typeLabel": "Programmable Hub",
-          "partName": "Hub, Programmable, SPIKE 6-Port",
-          "ldrawId": "45601",
-          "quantity": 1,
-          "portCount": 6,
-          "portTypes": "LPF2 Port, Pin Hole"
         }
       ]
     },
     "03_structural_beams_and_axles": {
       "file": "queries/03_structural_beams_and_axles.rq",
-      "description": "Competency query 3: structural parts and axles, longest first.",
+      "description": "Competency query 3: kinematic links (beams, frames, panels) and axles, longest first.",
       "variables": [
         "part",
         "type",
@@ -133,8 +399,17 @@
         "lengthStuds",
         "quantity"
       ],
-      "row_count": 33,
+      "row_count": 32,
       "rows": [
+        {
+          "part": "https://rupam-tinkers.github.io/lego-robotics-kg/data/45678-1#part_39369",
+          "type": "https://rupam-tinkers.github.io/lego-robotics-kg/ontology#Frame",
+          "typeLabel": "Frame",
+          "partName": "Technic Base Frame 11 x 19",
+          "ldrawId": "39369",
+          "lengthStuds": 19.0,
+          "quantity": 2
+        },
         {
           "part": "https://rupam-tinkers.github.io/lego-robotics-kg/data/45678-1#part_32278",
           "type": "https://rupam-tinkers.github.io/lego-robotics-kg/ontology#StraightBeam",
@@ -143,6 +418,15 @@
           "ldrawId": "32278",
           "lengthStuds": 15.0,
           "quantity": 6
+        },
+        {
+          "part": "https://rupam-tinkers.github.io/lego-robotics-kg/data/45678-1#part_39790",
+          "type": "https://rupam-tinkers.github.io/lego-robotics-kg/ontology#Frame",
+          "typeLabel": "Frame",
+          "partName": "Technic Beam Frame 11 x 15",
+          "ldrawId": "39790",
+          "lengthStuds": 15.0,
+          "quantity": 2
         },
         {
           "part": "https://rupam-tinkers.github.io/lego-robotics-kg/data/45678-1#part_41239",
@@ -179,6 +463,33 @@
           "ldrawId": "32525",
           "lengthStuds": 11.0,
           "quantity": 5
+        },
+        {
+          "part": "https://rupam-tinkers.github.io/lego-robotics-kg/data/45678-1#part_39794",
+          "type": "https://rupam-tinkers.github.io/lego-robotics-kg/ontology#Frame",
+          "typeLabel": "Frame",
+          "partName": "Technic Beam Frame 7 x 11",
+          "ldrawId": "39794",
+          "lengthStuds": 11.0,
+          "quantity": 2
+        },
+        {
+          "part": "https://rupam-tinkers.github.io/lego-robotics-kg/data/45678-1#part_15458",
+          "type": "https://rupam-tinkers.github.io/lego-robotics-kg/ontology#Panel",
+          "typeLabel": "Panel",
+          "partName": "Technic Panel 3 x 11 x 1",
+          "ldrawId": "15458",
+          "lengthStuds": 11.0,
+          "quantity": 2
+        },
+        {
+          "part": "https://rupam-tinkers.github.io/lego-robotics-kg/data/45678-1#part_11954",
+          "type": "https://rupam-tinkers.github.io/lego-robotics-kg/ontology#Panel",
+          "typeLabel": "Panel",
+          "partName": "Technic Panel Curved 11 x 3 with 10 Pin Holes Through Panel Surface",
+          "ldrawId": "11954",
+          "lengthStuds": 11.0,
+          "quantity": 2
         },
         {
           "part": "https://rupam-tinkers.github.io/lego-robotics-kg/data/45678-1#part_60485",
@@ -244,6 +555,15 @@
           "quantity": 7
         },
         {
+          "part": "https://rupam-tinkers.github.io/lego-robotics-kg/data/45678-1#part_64179",
+          "type": "https://rupam-tinkers.github.io/lego-robotics-kg/ontology#Frame",
+          "typeLabel": "Frame",
+          "partName": "Technic Beam Frame 5 x 7 with 3 x 5 Opening Thick",
+          "ldrawId": "64179",
+          "lengthStuds": 7.0,
+          "quantity": 2
+        },
+        {
           "part": "https://rupam-tinkers.github.io/lego-robotics-kg/data/45678-1#part_32005a",
           "type": "https://rupam-tinkers.github.io/lego-robotics-kg/ontology#StraightBeam",
           "typeLabel": "Straight Beam",
@@ -278,6 +598,15 @@
           "ldrawId": "32526",
           "lengthStuds": 5.0,
           "quantity": 5
+        },
+        {
+          "part": "https://rupam-tinkers.github.io/lego-robotics-kg/data/45678-1#part_14720",
+          "type": "https://rupam-tinkers.github.io/lego-robotics-kg/ontology#Frame",
+          "typeLabel": "Frame",
+          "partName": "Technic Beam 3 x 5 Thick [90° Offset Centre Beam Holes]",
+          "ldrawId": "14720",
+          "lengthStuds": 5.0,
+          "quantity": 4
         },
         {
           "part": "https://rupam-tinkers.github.io/lego-robotics-kg/data/45678-1#part_39370",
@@ -358,78 +687,6 @@
           "partName": "Technic Beam 1 x 2 Thick with Pin Hole and Axle Hole",
           "ldrawId": "60483",
           "lengthStuds": 2.0,
-          "quantity": 4
-        },
-        {
-          "part": "https://rupam-tinkers.github.io/lego-robotics-kg/data/45678-1#part_39369",
-          "type": "https://rupam-tinkers.github.io/lego-robotics-kg/ontology#Frame",
-          "typeLabel": "Frame",
-          "partName": "Technic Base Frame 11 x 19",
-          "ldrawId": "39369",
-          "lengthStuds": null,
-          "quantity": 2
-        },
-        {
-          "part": "https://rupam-tinkers.github.io/lego-robotics-kg/data/45678-1#part_14720",
-          "type": "https://rupam-tinkers.github.io/lego-robotics-kg/ontology#Frame",
-          "typeLabel": "Frame",
-          "partName": "Technic Beam 3 x 5 Thick [90° Offset Centre Beam Holes]",
-          "ldrawId": "14720",
-          "lengthStuds": null,
-          "quantity": 4
-        },
-        {
-          "part": "https://rupam-tinkers.github.io/lego-robotics-kg/data/45678-1#part_39790",
-          "type": "https://rupam-tinkers.github.io/lego-robotics-kg/ontology#Frame",
-          "typeLabel": "Frame",
-          "partName": "Technic Beam Frame 11 x 15",
-          "ldrawId": "39790",
-          "lengthStuds": null,
-          "quantity": 2
-        },
-        {
-          "part": "https://rupam-tinkers.github.io/lego-robotics-kg/data/45678-1#part_64179",
-          "type": "https://rupam-tinkers.github.io/lego-robotics-kg/ontology#Frame",
-          "typeLabel": "Frame",
-          "partName": "Technic Beam Frame 5 x 7 with 3 x 5 Opening Thick",
-          "ldrawId": "64179",
-          "lengthStuds": null,
-          "quantity": 2
-        },
-        {
-          "part": "https://rupam-tinkers.github.io/lego-robotics-kg/data/45678-1#part_39794",
-          "type": "https://rupam-tinkers.github.io/lego-robotics-kg/ontology#Frame",
-          "typeLabel": "Frame",
-          "partName": "Technic Beam Frame 7 x 11",
-          "ldrawId": "39794",
-          "lengthStuds": null,
-          "quantity": 2
-        },
-        {
-          "part": "https://rupam-tinkers.github.io/lego-robotics-kg/data/45678-1#part_15458",
-          "type": "https://rupam-tinkers.github.io/lego-robotics-kg/ontology#StructuralElement",
-          "typeLabel": "Structural Element",
-          "partName": "Technic Panel 3 x 11 x 1",
-          "ldrawId": "15458",
-          "lengthStuds": null,
-          "quantity": 2
-        },
-        {
-          "part": "https://rupam-tinkers.github.io/lego-robotics-kg/data/45678-1#part_11954",
-          "type": "https://rupam-tinkers.github.io/lego-robotics-kg/ontology#StructuralElement",
-          "typeLabel": "Structural Element",
-          "partName": "Technic Panel Curved 11 x 3 with 10 Pin Holes Through Panel Surface",
-          "ldrawId": "11954",
-          "lengthStuds": null,
-          "quantity": 2
-        },
-        {
-          "part": "https://rupam-tinkers.github.io/lego-robotics-kg/data/45678-1#part_3738",
-          "type": "https://rupam-tinkers.github.io/lego-robotics-kg/ontology#StructuralElement",
-          "typeLabel": "Structural Element",
-          "partName": "Technic Plate 2 x 8 [7 Holes]",
-          "ldrawId": "3738",
-          "lengthStuds": null,
           "quantity": 4
         }
       ]
