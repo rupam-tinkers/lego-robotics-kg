@@ -1,0 +1,23 @@
+# Competency query 3: structural parts and axles, longest first.
+# Covers every StructuralElement subclass (beams, frames, panels) plus Axle.
+# ?lengthStuds is optional because frames and panels carry no single length;
+# unbound values sort last under DESC.
+PREFIX lr:   <https://rupam-tinkers.github.io/lego-robotics-kg/ontology#>
+PREFIX rdf:  <http://www.w3.org/1999/02/22-rdf-syntax-ns#>
+PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>
+
+SELECT ?part ?type ?typeLabel ?partName ?ldrawId ?lengthStuds ?quantity
+WHERE {
+  {
+    ?type rdfs:subClassOf* lr:StructuralElement .
+  } UNION {
+    ?type rdfs:subClassOf* lr:Axle .
+  }
+  ?type rdfs:label ?typeLabel .
+  ?part rdf:type ?type ;
+        lr:partName ?partName ;
+        lr:ldrawId ?ldrawId ;
+        lr:inKitQuantity ?quantity .
+  OPTIONAL { ?part lr:hasLengthStuds ?lengthStuds }
+}
+ORDER BY DESC(?lengthStuds) ?partName
