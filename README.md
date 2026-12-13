@@ -1,2 +1,147 @@
 # lego-robotics-kg
-W3C RDF/OWL ontology, SPIKE Prime knowledge graph, SPARQL queries, and SHACL constraints for neuro-symbolic LEGO robotics.
+
+A W3C RDF/OWL Knowledge Graph and SHACL constraint library that models LEGO Technic / Education SPIKE Prime (`45678-1`) as modular robotics hardware—kinematic links, joint connectors, transmissions, actuators, sensors, and controller hubs.
+
+Rather than treating LEGO elements as purely decorative bricks, this repository captures **functional robotics semantics** (gear tooth counts, center-to-center mesh distances, connector families, LPF2 port budgets, and kit inventory caps) so downstream AI agents and MCP servers can ground robot designs in deterministic physics and real part availability.
+
+> **Live Showcase & Build Logs:** [rupam-tinkers.github.io/lego-robotics-ai](https://rupam-tinkers.github.io/lego-robotics-ai/)
+
+---
+
+## Repository Structure
+
+```text
+lego-robotics-kg/
+├── ontology/
+│   ├── robotics_ontology.ttl     # OWL/RDFS schema for robotics hardware & candidate builds
+│   └── constraints.shacl.ttl     # 6 W3C SHACL-SPARQL physical & inventory validation shapes
+├── data/
+│   ├── raw/                      # Unmodified Rebrickable CSV exports (gitignored / user-supplied)
+│   └── spike_prime_45678.ttl     # Generated RDF instance graph (~120 unique SPIKE Prime parts)
+├── etl/
+│   └── build_kg.py               # Deterministic rdflib ETL transforming Rebrickable CSVs to Turtle
+├── queries/
+│   └── *.rq                      # Competency SPARQL queries (gear ratios, beams, hub ports)
+├── viz/
+│   └── kg_explorer.html          # Self-contained interactive PyVis Knowledge Graph explorer
+├── examples/
+│   ├── generate_gearbox.py       # SPARQL-grounded generator for a 3:1 reduction gearbox
+│   └── 3to1_gearbox.ldr          # LDraw model with 0 STEP markers for BrickLink Studio
+├── tests/
+│   └── test_shacl_constraints.py # pytest + pySHACL positive and negative validation suite
+└── CLAUDE.md                     # Agent workspace conventions and schema guardrails
+```
+
+---
+
+## Ontology Overview (`ontology/robotics_ontology.ttl`)
+
+The OWL/RDFS ontology separates **physical kit inventory** from **candidate robot assemblies** so designs can be validated non-destructively against any kit box.
+
+### Hardware & Assembly Classes
+
+| Category | Classes | Robotics Role |
+| :--- | :--- | :--- |
+| **Kinematic Links** | `:KinematicLink` (`:Beam`, `:Frame`, `:Panel`) | Rigid structural members spanning mounting holes (`20 LDU = 1 stud`) |
+| **Joint Connectors** | `:JointConnector` (`:Pin`, `:Axle`, `:StudConnector`, `:Hinge`, `:BallJoint`) | Mechanical interfaces typed by BrickNet's 5 canonical connector families |
+| **Transmissions** | `:Transmission` (`:SpurGear`, `:BevelGear`, `:WormGear`, `:Rack`, `:WheelHub`) | Torque and rotational motion transfer elements |
+| **Actuators & Sensors** | `:Actuator` (`:Motor`), `:Sensor`, `:ControllerHub` | Powered LPF2 devices and the 6-port SPIKE Prime Large Hub |
+| **Candidate Designs** | `:RobotDesign`, `:PartUsage`, `:PortConnection`, `:GearMesh`, `:MotorMount`, `:DriveWheel` | Graph representation of a proposed robot build for SHACL validation |
+
+### Core Properties
+
+* `:ldrawId` (`xsd:string`) — Canonical LDraw part filename (e.g., `32270.dat`)
+* `:inKitQuantity` (`xsd:integer`) — Available part count inside kit `45678-1`
+* `:connectorFamily` (`xsd:string`) — Constrained to `"Stud"`, `"Pin"`, `"Axle"`, `"Hinge"`, or `"Ball"`
+* `:hasToothCount` (`xsd:integer`) — Gear tooth count used for ratio and center-distance calculations
+* `:hasLengthStuds` (`xsd:decimal`) — Nominal span of structural links in studs
+* `:hasPortType` (`xsd:string`) — Electrical/mechanical interface type (e.g., `"LPF2"`)
+
+---
+
+## SHACL Validation Shapes (`ontology/constraints.shacl.ttl`)
+
+`ontology/constraints.shacl.ttl` defines 6 deterministic `sh:NodeShape` rules targeting `:RobotDesign` graphs (validated via `pyshacl` with `advanced=True`):
+
+1. **`InventoryCapShape`** — Sums `:usedQuantity` per `:usesPart` and rejects designs exceeding `:inKitQuantity` or referencing parts outside the kit.
+2. **`HubPortBudgetShape`** — Ensures total `:Motor` + `:Sensor` usages do not exceed the SPIKE Prime Large Hub's 6 LPF2 ports.
+3. **`ConnectorCompatibilityShape`** — Verifies `:connectorFamily` matches `:targetSocketFamily` on every `:PortConnection` (e.g., blocking a friction pin from an axle-only socket).
+4. **`GearMeshDistanceShape`** — Checks that meshing spur gears satisfy `((T_driver + T_driven) / 16.0) * 20.0` LDU center-to-center spacing within `0.1` LDU.
+5. **`MotorDualAnchorShape`** — Requires every `:Motor` usage to declare a `:MotorMount` with `:anchorCount >= 2` so motor torque does not twist a single-pin joint free.
+6. **`SymmetricDriveWheelShape`** — Enforces matching `:wheelPart` URIs and `:effectiveGearRatio` values across `"left"` and `"right"` `:DriveWheel` entries.
+
+---
+
+## Quickstart
+
+### 1. Prerequisites
+* **Python 3.11+** and [`uv`](https://docs.astral.sh/uv/)
+* *(Optional)* [BrickLink Studio](https://www.bricklink.com/v3/studio/download.page) to inspect `.ldr` outputs and export PDF building instructions
+
+### 2. Clone & Install Dependencies
+
+```bash
+git clone https://github.com/rupam-tinkers/lego-robotics-kg.git
+cd lego-robotics-kg
+uv sync
+```
+
+### 3. Build the RDF Knowledge Graph (Optional — Prebuilt `.ttl` Included)
+`data/spike_prime_45678.ttl` is already checked into the repository. To regenerate it from scratch:
+
+1. Download `parts.csv`, `colors.csv`, `inventories.csv`, and `inventory_parts.csv` from [Rebrickable Downloads](https://rebrickable.com/downloads/) into `data/raw/`.
+2. Run the ETL pipeline:
+
+```bash
+uv run python etl/build_kg.py
+```
+
+### 4. Run SHACL & SPARQL Verification Tests
+
+```bash
+uv run pytest
+```
+
+### 5. Generate a Grounded 3:1 Gearbox (`.ldr`)
+Run the SPARQL-backed gearbox generator, which queries `data/spike_prime_45678.ttl` for compatible gears, axles, and beams and writes `examples/3to1_gearbox.ldr`:
+
+```bash
+uv run python examples/generate_gearbox.py
+```
+
+Open `examples/3to1_gearbox.ldr` in BrickLink Studio to inspect the assembly and step-by-step instructions, or open `viz/kg_explorer.html` in any browser to explore the graph interactively.
+
+---
+
+## Example Competency Query (`SPARQL`)
+
+Find all spur/bevel gear pairs in SPIKE Prime (`45678-1`) that produce at least a `2:1` torque reduction and align on integer stud (`20 LDU`) hole spacing:
+
+```sparql
+PREFIX : <http://rupam-tinkers.github.io/lego-robotics-kg/ontology#>
+PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>
+PREFIX xsd: <http://www.w3.org/2001/XMLSchema#>
+
+SELECT ?driverLabel ?drivenLabel ?ratio ?centerDistanceLDU
+WHERE {
+  ?driver a/rdfs:subClassOf* :Transmission ;
+          rdfs:label ?driverLabel ;
+          :hasToothCount ?t1 .
+  ?driven a/rdfs:subClassOf* :Transmission ;
+          rdfs:label ?drivenLabel ;
+          :hasToothCount ?t2 .
+  FILTER(?t2 >= 2 * ?t1)
+  BIND(xsd:decimal(?t2) / xsd:decimal(?t1) AS ?ratio)
+  BIND(((?t1 + ?t2) / 16.0) * 20.0 AS ?centerDistanceLDU)
+  FILTER(FLOOR(?centerDistanceLDU / 20.0) = (?centerDistanceLDU / 20.0))
+}
+ORDER BY DESC(?ratio)
+```
+
+---
+
+## Related Repositories
+
+* [`rupam-tinkers/lego-kg-mcp`](https://github.com/rupam-tinkers/lego-kg-mcp) — Standalone `FastMCP` server exposing SPARQL queries, `pySHACL` validation, and inventory tracking to coding agents
+* [`rupam-tinkers/lego-subassemblies-ldr`](https://github.com/rupam-tinkers/lego-subassemblies-ldr) — Reusable LEGO robotics sub-assemblies in LDraw (`.ldr`) format
+* [`rupam-tinkers/lego-robotics-ai`](https://github.com/rupam-tinkers/lego-robotics-ai) — GitHub Pages showcase, interactive visualizations, and build logs
