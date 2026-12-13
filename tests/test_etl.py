@@ -10,7 +10,7 @@ from test_ontology import LR, ONTOLOGY_PATH, domain_range_violations, named
 KG_PATH = Path(__file__).resolve().parents[1] / "data" / "spike_prime_45678.ttl"
 
 EXPECTED_ELECTRONICS = [
-    (LR.ProgrammableHub, "45601", 1),
+    (LR.ControllerHub, "45601", 1),
     (LR.LargeMotor, "54675", 1),
     (LR.MediumMotor, "54696", 2),
     (LR.ColorSensor, "37308", 1),
@@ -69,7 +69,7 @@ def test_core_electronics_present(kg, cls, part_num, quantity):
 
 
 def test_hub_has_six_ports(kg):
-    hub = kg.value(predicate=RDF.type, object=LR.ProgrammableHub)
+    hub = kg.value(predicate=RDF.type, object=LR.ControllerHub)
     assert kg.value(hub, LR.portCount).toPython() == 6
 
 
@@ -84,9 +84,11 @@ def test_gears_have_integer_tooth_counts(onto, kg):
     assert {12, 20, 28, 36} <= counts
 
 
-@pytest.mark.parametrize("cls", [LR.StraightBeam, LR.AngularBeam, LR.Axle], ids=lambda c: c.fragment)
-def test_beams_and_axles_have_positive_length(kg, cls):
-    members = list(kg.subjects(RDF.type, cls))
+@pytest.mark.parametrize(
+    "cls", [LR.Beam, LR.Frame, LR.Panel, LR.Axle, LR.Rack], ids=lambda c: c.fragment
+)
+def test_links_axles_and_racks_have_positive_length(onto, kg, cls):
+    members = instances(kg, onto, cls)
     assert members
     for m in members:
         length = kg.value(m, LR.hasLengthStuds)
@@ -114,8 +116,29 @@ def test_kit_totals(kg, parts):
     assert sum(kg.value(p, LR.inKitQuantity).toPython() for p in parts) == 524
 
 
-def test_pin_holes_accept_pins(onto, kg):
-    pins = instances(kg, onto, LR.FrictionPin) | instances(kg, onto, LR.AxlePin)
-    assert pins
-    for pin in pins:
-        assert (LR.PinHole, LR.acceptsConnector, pin) in kg
+def test_every_joint_connector_has_a_family(onto, kg):
+    connectors = instances(kg, onto, LR.JointConnector)
+    assert connectors
+    for c in connectors:
+        assert set(kg.objects(c, LR.connectorFamily)), f"{c} has no lr:connectorFamily"
+    families = {str(f) for f in kg.objects(None, LR.connectorFamily)}
+    assert {"Stud", "Pin", "Axle", "Ball"} <= families
+
+
+@pytest.mark.parametrize(
+    "cls, expected",
+    [(LR.ControllerHub, 1), (LR.Actuator, 2), (LR.Sensor, 3), (LR.Transmission, 11),
+     (LR.KinematicLink, 24), (LR.JointConnector, 31), (LR.CableAndClip, 2), (LR.Part, 94)],
+    ids=lambda v: getattr(v, "fragment", None),
+)
+def test_robotics_class_counts(onto, kg, cls, expected):
+    # Unique part types per robotics role, subclasses included.
+    assert len(instances(kg, onto, cls)) == expected
+
+
+def test_holes_accept_inserted_connectors(onto, kg):
+    pins = instances(kg, onto, LR.Pin) | instances(kg, onto, LR.BallJoint)
+    axles = instances(kg, onto, LR.Axle) | instances(kg, onto, LR.AxlePin)
+    assert pins and axles
+    assert set(kg.objects(LR.PinHole, LR.acceptsConnector)) == pins
+    assert set(kg.objects(LR.AxleHole, LR.acceptsConnector)) == axles

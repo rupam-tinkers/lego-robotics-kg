@@ -45,6 +45,8 @@ Use `uv` for Python dependency and test execution (Python 3.11+):
 - Never consider an ontology, ETL, or SHACL task complete until `uv run pytest` passes with zero errors.
 
 ## Modeling Conventions
-- Model **mechanical function**, not just visual part categories (e.g., separate `:SpurGear` and `:BevelGear` under `:TorqueTransmitter`; separate `:FrictionPin`, `:FrictionlessPin`, and `:AxlePin` under `:Connector`).
+- Model parts as **modular robotics hardware** (robotics-first schema, ontology v0.2.0). Top-level roles under `:Part`: `:ControllerHub`, `:Actuator` (`:Motor`), `:Sensor`, `:Transmission` (`:SpurGear`, `:BevelGear`, `:WormGear`, `:Rack`, `:WheelHub`), `:KinematicLink` (`:Beam`, `:Frame`, `:Panel`), `:JointConnector` (`:Pin`, `:Axle`, `:StudConnector`, `:Hinge`, `:BallJoint`), `:CableAndClip`. Finer mechanical classes nest beneath these (e.g. `:FrictionPin`/`:FrictionlessPin`/`:AxlePin` under `:Pin`, `:StraightBeam`/`:AngularBeam` under `:Beam`, `:LargeMotor`/`:MediumMotor` under `:Motor`).
+- Every `:JointConnector` instance carries one or more `:connectorFamily` values from BrickNet's five canonical families: `"Stud"`, `"Pin"`, `"Axle"`, `"Hinge"`, `"Ball"`.
+- `:hasLengthStuds` is set on every `:KinematicLink` (longest dimension) and on axles, racks and pins where the name gives a length; its domain stays `:Part` so axle/rack lengths are valid.
 - Every OWL class and property must include `rdfs:label` and `rdfs:comment`.
 - Keep LDraw identifiers (`lr:ldrawId`) as `xsd:string` filenames without `.dat` extension (e.g., `"3648"` or `"3648.dat"` normalized consistently in ETL—standardize on bare ID without `.dat`).

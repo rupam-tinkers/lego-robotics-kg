@@ -11,31 +11,25 @@
 <https://rupam-tinkers.github.io/lego-robotics-kg/ontology>
     a owl:Ontology ;
     rdfs:label "LEGO Robotics Ontology"@en ;
-    rdfs:comment "Functional OWL 2 / RDFS vocabulary for LEGO Education SPIKE Prime (45678-1) robotics: parts by mechanical role, port and connector interfaces, and candidate robot designs for SHACL validation."@en ;
-    owl:versionInfo "0.1.0" .
+    rdfs:comment "Robotics-first OWL 2 / RDFS vocabulary for LEGO Education SPIKE Prime (45678-1): Technic parts modelled as modular robot hardware (controller, actuators, sensors, transmission, kinematic links, joint connectors), with port and connector-family interfaces and candidate robot designs for SHACL validation."@en ;
+    owl:versionInfo "0.2.0" .
 
 #################################################################
-#   Part hierarchy
+#   Part hierarchy (robotics roles)
 #################################################################
 
 lr:Part
     a owl:Class ;
     rdfs:label "Part"@en ;
-    rdfs:comment "A physical LEGO element as catalogued by Rebrickable, classified by its mechanical function in a robot."@en .
+    rdfs:comment "A physical LEGO element as catalogued by Rebrickable, classified by its role as robot hardware."@en .
 
-# --- Hubs -------------------------------------------------------
+# --- Controller -------------------------------------------------
 
-lr:Hub
+lr:ControllerHub
     a owl:Class ;
     rdfs:subClassOf lr:Part ;
-    rdfs:label "Hub"@en ;
-    rdfs:comment "A central electronic controller that powers and coordinates motors and sensors."@en .
-
-lr:ProgrammableHub
-    a owl:Class ;
-    rdfs:subClassOf lr:Hub ;
-    rdfs:label "Programmable Hub"@en ;
-    rdfs:comment "A battery-powered hub that runs user programs and exposes LPF2 ports (e.g. the SPIKE Prime Large Hub)."@en .
+    rdfs:label "Controller Hub"@en ;
+    rdfs:comment "A battery-powered programmable controller that runs robot programs and drives actuators and sensors through LPF2 ports (e.g. the SPIKE Prime Large Hub)."@en .
 
 # --- Actuators --------------------------------------------------
 
@@ -43,17 +37,23 @@ lr:Actuator
     a owl:Class ;
     rdfs:subClassOf lr:Part ;
     rdfs:label "Actuator"@en ;
-    rdfs:comment "An electronic part that converts electrical energy into mechanical motion."@en .
+    rdfs:comment "A powered part that converts electrical energy into mechanical motion."@en .
+
+lr:Motor
+    a owl:Class ;
+    rdfs:subClassOf lr:Actuator ;
+    rdfs:label "Motor"@en ;
+    rdfs:comment "A rotary actuator with an axle output, connected to a controller hub via an LPF2 port."@en .
 
 lr:LargeMotor
     a owl:Class ;
-    rdfs:subClassOf lr:Actuator ;
+    rdfs:subClassOf lr:Motor ;
     rdfs:label "Large Motor"@en ;
-    rdfs:comment "A high-torque angular motor with integrated rotation sensor, connected via an LPF2 port."@en .
+    rdfs:comment "A high-torque angular motor with integrated rotation sensor."@en .
 
 lr:MediumMotor
     a owl:Class ;
-    rdfs:subClassOf lr:Actuator ;
+    rdfs:subClassOf lr:Motor ;
     rdfs:label "Medium Motor"@en ;
     rdfs:comment "A compact angular motor with integrated rotation sensor, trading torque for size and speed."@en .
 
@@ -63,7 +63,7 @@ lr:Sensor
     a owl:Class ;
     rdfs:subClassOf lr:Part ;
     rdfs:label "Sensor"@en ;
-    rdfs:comment "An electronic part that measures a physical quantity and reports it to a hub."@en .
+    rdfs:comment "An electronic part that measures a physical quantity and reports it to a controller hub."@en .
 
 lr:ColorSensor
     a owl:Class ;
@@ -83,111 +83,147 @@ lr:ForceSensor
     rdfs:label "Force Sensor"@en ;
     rdfs:comment "A push-button sensor that measures applied force and detects press and release."@en .
 
-# --- Torque transmitters ----------------------------------------
+# --- Transmission -----------------------------------------------
 
-lr:TorqueTransmitter
+lr:Transmission
     a owl:Class ;
     rdfs:subClassOf lr:Part ;
-    rdfs:label "Torque Transmitter"@en ;
-    rdfs:comment "A part whose primary function is to carry or convert rotational motion and torque."@en .
+    rdfs:label "Transmission"@en ;
+    rdfs:comment "A part that carries or converts motion and torque between axes or into linear motion: gears, racks, wheels, tyres and belts."@en .
 
 lr:Gear
     a owl:Class ;
-    rdfs:subClassOf lr:TorqueTransmitter ;
+    rdfs:subClassOf lr:Transmission ;
     owl:equivalentClass [
         a owl:Class ;
         owl:unionOf ( lr:SpurGear lr:BevelGear lr:WormGear )
     ] ;
     rdfs:label "Gear"@en ;
-    rdfs:comment "A toothed torque transmitter that meshes with another gear; the union of spur, bevel and worm gears."@en .
+    rdfs:comment "A toothed rotary transmission part that meshes with another gear; the union of spur, bevel and worm gears."@en .
 
 lr:SpurGear
     a owl:Class ;
-    rdfs:subClassOf lr:TorqueTransmitter , lr:Gear ;
+    rdfs:subClassOf lr:Transmission , lr:Gear ;
     rdfs:label "Spur Gear"@en ;
     rdfs:comment "A gear with straight teeth that meshes with another gear on a parallel axis."@en .
 
 lr:BevelGear
     a owl:Class ;
-    rdfs:subClassOf lr:TorqueTransmitter , lr:Gear ;
+    rdfs:subClassOf lr:Transmission , lr:Gear ;
     rdfs:label "Bevel Gear"@en ;
-    rdfs:comment "A gear with angled teeth that transmits rotation between intersecting (typically perpendicular) axes."@en .
+    rdfs:comment "A gear with angled teeth that transmits rotation between intersecting (typically perpendicular) axes; Technic double-bevel gears also mesh on parallel axes."@en .
 
 lr:WormGear
     a owl:Class ;
-    rdfs:subClassOf lr:TorqueTransmitter , lr:Gear ;
+    rdfs:subClassOf lr:Transmission , lr:Gear ;
     rdfs:label "Worm Gear"@en ;
     rdfs:comment "A single-start screw-like gear that drives a spur gear at a perpendicular axis with high reduction and self-locking."@en .
 
-lr:Axle
+lr:Rack
     a owl:Class ;
-    rdfs:subClassOf lr:TorqueTransmitter ;
-    rdfs:label "Axle"@en ;
-    rdfs:comment "A cross-section shaft that transmits torque between parts mounted on it."@en .
+    rdfs:subClassOf lr:Transmission ;
+    rdfs:label "Rack"@en ;
+    rdfs:comment "A straight toothed bar that converts gear rotation into linear motion (rack and pinion)."@en .
 
-lr:Wheel
+lr:WheelHub
     a owl:Class ;
-    rdfs:subClassOf lr:TorqueTransmitter ;
-    rdfs:label "Wheel"@en ;
-    rdfs:comment "A rotating part (rim and/or tyre) that converts axle torque into linear motion against a surface."@en .
+    rdfs:subClassOf lr:Transmission ;
+    rdfs:label "Wheel Hub"@en ;
+    rdfs:comment "A wheel or pulley rim mounted on an axle that converts axle torque into rolling or belt motion."@en .
 
-# --- Structural elements ----------------------------------------
+# --- Kinematic links --------------------------------------------
 
-lr:StructuralElement
+lr:KinematicLink
     a owl:Class ;
     rdfs:subClassOf lr:Part ;
-    rdfs:label "Structural Element"@en ;
-    rdfs:comment "A rigid part that forms the load-bearing chassis or frame of a robot."@en .
+    rdfs:label "Kinematic Link"@en ;
+    rdfs:comment "A rigid body of a robot's kinematic chain (beam, frame or panel) joined to other links by joint connectors."@en .
+
+lr:Beam
+    a owl:Class ;
+    rdfs:subClassOf lr:KinematicLink ;
+    rdfs:label "Beam"@en ;
+    rdfs:comment "A studless Technic beam or link with a row of pin and/or axle holes."@en .
 
 lr:StraightBeam
     a owl:Class ;
-    rdfs:subClassOf lr:StructuralElement ;
+    rdfs:subClassOf lr:Beam ;
     rdfs:label "Straight Beam"@en ;
-    rdfs:comment "A straight studless Technic beam with a row of pin holes."@en .
+    rdfs:comment "A straight Technic beam or link."@en .
 
 lr:AngularBeam
     a owl:Class ;
-    rdfs:subClassOf lr:StructuralElement ;
+    rdfs:subClassOf lr:Beam ;
     rdfs:label "Angular Beam"@en ;
-    rdfs:comment "A bent studless Technic beam (e.g. L-shaped or 3x5) used to create angled structures."@en .
+    rdfs:comment "A bent or branched Technic beam (e.g. L-shaped, T-shaped or double-bent) used to create angled structures."@en .
 
 lr:Frame
     a owl:Class ;
-    rdfs:subClassOf lr:StructuralElement ;
+    rdfs:subClassOf lr:KinematicLink ;
     rdfs:label "Frame"@en ;
-    rdfs:comment "A closed rectangular Technic frame providing rigid multi-directional mounting points."@en .
+    rdfs:comment "A closed Technic frame providing rigid multi-directional mounting points."@en .
 
-# --- Connectors -------------------------------------------------
+lr:Panel
+    a owl:Class ;
+    rdfs:subClassOf lr:KinematicLink ;
+    rdfs:label "Panel"@en ;
+    rdfs:comment "A flat or curved Technic panel that adds a rigid surface with pin holes to a structure."@en .
 
-lr:Connector
+# --- Joint connectors -------------------------------------------
+
+lr:JointConnector
     a owl:Class ;
     rdfs:subClassOf lr:Part ;
-    rdfs:label "Connector"@en ;
-    rdfs:comment "A small part that joins two or more other parts through their holes or ports."@en .
+    rdfs:label "Joint Connector"@en ;
+    rdfs:comment "A part that joins kinematic links or other parts, forming a fixed or movable joint. Its interface is given by lr:connectorFamily."@en .
+
+lr:Pin
+    a owl:Class ;
+    rdfs:subClassOf lr:JointConnector ;
+    rdfs:label "Pin"@en ;
+    rdfs:comment "A Technic pin inserted into pin holes to join parts, forming a fixed or revolute joint."@en .
 
 lr:FrictionPin
     a owl:Class ;
-    rdfs:subClassOf lr:Connector ;
+    rdfs:subClassOf lr:Pin ;
     rdfs:label "Friction Pin"@en ;
     rdfs:comment "A pin with friction ridges that resists rotation, used for rigid joints."@en .
 
 lr:FrictionlessPin
     a owl:Class ;
-    rdfs:subClassOf lr:Connector ;
+    rdfs:subClassOf lr:Pin ;
     rdfs:label "Frictionless Pin"@en ;
-    rdfs:comment "A smooth pin that permits free rotation, used for pivots and hinges."@en .
+    rdfs:comment "A smooth pin that permits free rotation, used for revolute joints."@en .
 
 lr:AxlePin
     a owl:Class ;
-    rdfs:subClassOf lr:Connector ;
+    rdfs:subClassOf lr:Pin ;
     rdfs:label "Axle Pin"@en ;
-    rdfs:comment "A connector with a pin on one end and an axle on the other, bridging pin holes and axle holes."@en .
+    rdfs:comment "A pin with an axle on the other end, bridging pin holes and axle holes."@en .
 
-lr:Bush
+lr:Axle
     a owl:Class ;
-    rdfs:subClassOf lr:Connector ;
-    rdfs:label "Bush"@en ;
-    rdfs:comment "A collar that slides onto an axle to fix its position or space parts along it."@en .
+    rdfs:subClassOf lr:JointConnector ;
+    rdfs:label "Axle"@en ;
+    rdfs:comment "A cross-section shaft that joins parts through axle holes and transmits torque between them."@en .
+
+lr:StudConnector
+    a owl:Class ;
+    rdfs:subClassOf lr:JointConnector ;
+    rdfs:label "Stud Connector"@en ;
+    rdfs:comment "A System part whose role is to join via studs, typically bridging the stud system with Technic pin or axle holes (e.g. jumper plates, round bricks with axle hole)."@en .
+
+lr:Hinge
+    a owl:Class ;
+    rdfs:subClassOf lr:JointConnector ;
+    rdfs:label "Hinge"@en ;
+    rdfs:comment "A connector forming a single-axis revolute joint between two parts via a hinge mechanism."@en .
+
+lr:BallJoint
+    a owl:Class ;
+    rdfs:subClassOf lr:JointConnector ;
+    rdfs:label "Ball Joint"@en ;
+    rdfs:comment "A connector with a ball or towball forming a multi-axis spherical joint."@en .
 
 # --- Cables -----------------------------------------------------
 
@@ -198,8 +234,8 @@ lr:CableAndClip
     rdfs:comment "A cable, cable clip or cable-management part that routes wiring without carrying load."@en .
 
 [] a owl:AllDisjointClasses ;
-    owl:members ( lr:Hub lr:Actuator lr:Sensor lr:TorqueTransmitter
-                  lr:StructuralElement lr:Connector lr:CableAndClip ) .
+    owl:members ( lr:ControllerHub lr:Actuator lr:Sensor lr:Transmission
+                  lr:KinematicLink lr:JointConnector lr:CableAndClip ) .
 
 #################################################################
 #   Ports & interfaces
@@ -250,7 +286,7 @@ lr:PartUsage
 lr:Connection
     a owl:Class ;
     rdfs:label "Connection"@en ;
-    rdfs:comment "A reified physical joint between two parts in a robot design, optionally via a connector at a port type."@en .
+    rdfs:comment "A reified physical joint between two parts in a robot design, optionally via a joint connector at a port type."@en .
 
 lr:GearMeshPair
     a owl:Class ;
@@ -316,7 +352,7 @@ lr:hasToothCount
 lr:hasLengthStuds
     a owl:DatatypeProperty , owl:FunctionalProperty ;
     rdfs:label "has length (studs)"@en ;
-    rdfs:comment "The nominal length of a part in LEGO stud units (1 stud = 8 mm), e.g. axle or beam length."@en ;
+    rdfs:comment "The nominal length of a part in LEGO stud units (1 stud = 8 mm): the longest dimension of a kinematic link (beam, frame, panel), or the length of an axle, pin or rack."@en ;
     rdfs:domain lr:Part ;
     rdfs:range xsd:decimal .
 
@@ -326,6 +362,17 @@ lr:portCount
     rdfs:comment "The number of ports or holes a part exposes (e.g. 6 LPF2 ports on the Large Hub, 15 pin holes on a 15-long beam)."@en ;
     rdfs:domain lr:Part ;
     rdfs:range xsd:integer .
+
+lr:connectorFamily
+    a owl:DatatypeProperty ;
+    rdfs:label "connector family"@en ;
+    rdfs:comment "A canonical connection family (BrickNet) through which a joint connector couples to other parts: Stud, Pin, Axle, Hinge or Ball. Multi-valued, e.g. an axle pin is both Pin and Axle."@en ;
+    rdfs:domain lr:JointConnector ;
+    rdfs:range [
+        a rdfs:Datatype ;
+        owl:oneOf ( "Stud"^^xsd:string "Pin"^^xsd:string "Axle"^^xsd:string
+                    "Hinge"^^xsd:string "Ball"^^xsd:string )
+    ] .
 
 #################################################################
 #   Object properties — part interfaces
@@ -341,9 +388,9 @@ lr:hasPortType
 lr:acceptsConnector
     a owl:ObjectProperty ;
     rdfs:label "accepts connector"@en ;
-    rdfs:comment "Relates a port type to a connector part that can be inserted into it (e.g. PinHole accepts a friction pin)."@en ;
+    rdfs:comment "Relates a port type to a joint connector that can be inserted into it (e.g. PinHole accepts a friction pin, AxleHole accepts an axle)."@en ;
     rdfs:domain lr:PortType ;
-    rdfs:range lr:Connector .
+    rdfs:range lr:JointConnector .
 
 lr:meshesWith
     a owl:ObjectProperty , owl:SymmetricProperty ;
@@ -401,9 +448,9 @@ lr:toPart
 lr:viaConnector
     a owl:ObjectProperty ;
     rdfs:label "via connector"@en ;
-    rdfs:comment "The connector part (pin, axle pin, bush) used to make a connection."@en ;
+    rdfs:comment "The joint connector (pin, axle, stud connector, hinge, ball joint) used to make a connection."@en ;
     rdfs:domain lr:Connection ;
-    rdfs:range lr:Connector .
+    rdfs:range lr:JointConnector .
 
 lr:atPortType
     a owl:ObjectProperty ;

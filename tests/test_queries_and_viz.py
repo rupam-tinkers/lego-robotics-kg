@@ -75,12 +75,12 @@ def test_motors_and_sensors(merged):
     rows = run(merged, "02_motors_and_sensors")
     by_type = {r["type"].rsplit("#", 1)[1]: r for r in rows}
     assert {t: r["quantity"] for t, r in by_type.items()} == {
-        "ProgrammableHub": 1, "LargeMotor": 1, "MediumMotor": 2,
+        "ControllerHub": 1, "LargeMotor": 1, "MediumMotor": 2,
         "ColorSensor": 1, "DistanceSensor": 1, "ForceSensor": 1,
     }
     assert len(rows) == 6
-    assert by_type["ProgrammableHub"]["portCount"] == 6
-    assert all(r["portCount"] is None for t, r in by_type.items() if t != "ProgrammableHub")
+    assert by_type["ControllerHub"]["portCount"] == 6
+    assert all(r["portCount"] is None for t, r in by_type.items() if t != "ControllerHub")
     assert all("LPF2 Port" in r["portTypes"] for r in rows)
     assert "Axle Hole" in by_type["LargeMotor"]["portTypes"]
     assert all(r["ldrawId"] and r["partName"] for r in rows)
@@ -89,13 +89,14 @@ def test_motors_and_sensors(merged):
 def test_structural_beams_and_axles_sorted_by_length(merged):
     rows = run(merged, "03_structural_beams_and_axles")
     types = {r["type"].rsplit("#", 1)[1] for r in rows}
-    assert {"StraightBeam", "AngularBeam", "Frame", "Axle"} <= types
+    assert types == {"StraightBeam", "AngularBeam", "Frame", "Panel", "Axle"}
 
     lengths = [r["lengthStuds"] for r in rows]
     bound = [x for x in lengths if x is not None]
     assert bound and bound == sorted(bound, reverse=True)
     assert lengths[: len(bound)] == bound, "parts without a length must sort last"
-    assert bound[0] == 15  # 1 x 15 beam
+    assert len(bound) == len(rows), "every kinematic link and axle has a length"
+    assert rows[0]["partName"] == "Technic Base Frame 11 x 19" and bound[0] == 19
 
     for length, group in ((length, [r for r in rows if r["lengthStuds"] == length])
                           for length in set(bound)):
@@ -119,6 +120,8 @@ def test_explorer_runs_cleanly(explorer_output):
     assert "Traceback" not in proc.stderr
     for name in QUERY_NAMES:
         assert f"{name}.rq" in proc.stdout
+    assert "Queries: 3 run, 0 failed" in proc.stdout
+    assert "Instance counts per robotics class" in proc.stdout
 
 
 def test_explorer_writes_query_results_json(explorer_output, merged):
@@ -129,6 +132,11 @@ def test_explorer_writes_query_results_json(explorer_output, merged):
         assert result["row_count"] == len(result["rows"]) == len(run(merged, name))
         assert result["file"] == f"queries/{name}.rq"
         assert set(result["rows"][0]) == set(result["variables"])
+    counts = {c["class"]: c for c in data["meta"]["class_counts"]}
+    assert counts["lr:Part"]["total"] == 94 and counts["lr:Part"]["pieces"] == 524
+    for cls in ("lr:ControllerHub", "lr:Actuator", "lr:Sensor", "lr:Transmission",
+                "lr:KinematicLink", "lr:JointConnector"):
+        assert counts[cls]["depth"] == 1 and counts[cls]["total"] > 0
     top = data["queries"]["01_gear_ratios"]["rows"][0]
     assert top["ratio"] == 3.0 and top["driverTeeth"] == 12 and top["drivenTeeth"] == 36
 
@@ -142,7 +150,7 @@ def test_explorer_writes_self_contained_html(explorer_output):
     assert page.count('"shape": "diamond"') == 4       # every port type
     for node_id in ("lr:SpurGear", "lr:PortType", "lrdata:part_32270", "lrdata:part_45601"):
         assert f'"id": "{node_id}"' in page
-    for group in ("Hub &amp; Actuators", "Sensors", "Gears &amp; Wheels",
-                  "Beams &amp; Frames", "Connectors"):
+    for group in ("Controller Hub", "Actuators", "Sensors", "Transmission",
+                  "Kinematic Links", "Joint Connectors"):
         assert group in page
     assert "LDraw ID" in page and "Teeth" in page and "Length" in page  # tooltip fields

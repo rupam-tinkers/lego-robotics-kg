@@ -43,7 +43,7 @@ ELECTRONICS_LDRAW_FALLBACK = {
 
 # Rebrickable electronics are identified by part number, not by name parsing.
 ELECTRONICS_CLASS = {
-    "45601": LR.ProgrammableHub,
+    "45601": LR.ControllerHub,
     "54675": LR.LargeMotor,
     "54696": LR.MediumMotor,
     "37308": LR.ColorSensor,
@@ -67,10 +67,15 @@ CAT_STUDDED = {"3", "5", "6", "9", "14", "15", "20", "21", "37", "47", "67"}
 
 HUB_LPF2_PORTS = 6
 
+# Joint connectors that are inserted into pin holes / axle holes.
+PIN_INSERTS = {LR.FrictionPin, LR.FrictionlessPin, LR.AxlePin, LR.BallJoint}
+AXLE_INSERTS = {LR.Axle, LR.AxlePin}
+
 DIMENSIONS = re.compile(r"(\d+(?:\.\d+)?) x (\d+(?:\.\d+)?)")
 AXLE_LENGTH = re.compile(r"\bAxle (\d+)\b")
 TOOTH_COUNT = re.compile(r"\bGear (\d+) Tooth\b")
 STRAIGHT_BEAM = re.compile(r"\bBeam 1 x (\d+) Thick\b")
+MODULE_LENGTH = re.compile(r"\b(\d+)L\b")  # e.g. "Axle Pin 3L", "Perpendicular 3L"
 PRINT_SUFFIX = re.compile(r"(pr|pat|pb)\d+$")
 ASSEMBLY_SUFFIX = re.compile(r"c\d+$")
 
@@ -99,6 +104,7 @@ class Features:
     length_studs: Decimal | None = None
     port_count: int | None = None
     port_types: set[URIRef] = field(default_factory=set)
+    families: set[str] = field(default_factory=set)  # lr:connectorFamily values
 
 
 def open_csv(raw_dir: Path, name: str) -> csv.DictReader:
@@ -179,13 +185,21 @@ def max_dimension(name: str) -> Decimal | None:
 
 
 def classify(part: KitPart) -> Features:
-    """Map a Rebrickable part to its most specific lr: class and functional features."""
+    """Map a Rebrickable part to its most specific lr: robotics class and features."""
+    f = _classify(part)
+    if f.length_studs is None and (m := MODULE_LENGTH.search(part.name)):
+        f.length_studs = Decimal(m.group(1))
+    return f
+
+
+def _classify(part: KitPart) -> Features:
     name, cat = part.name, part.cat_id
 
+    # --- Controller, actuators, sensors, cables
     if part.part_num in ELECTRONICS_CLASS:
         cls = ELECTRONICS_CLASS[part.part_num]
         f = Features(cls, port_types={LR.LPF2Port, LR.PinHole})
-        if cls == LR.ProgrammableHub:
+        if cls == LR.ControllerHub:
             f.port_count = HUB_LPF2_PORTS
         elif cls in (LR.LargeMotor, LR.MediumMotor):
             f.port_types.add(LR.AxleHole)  # output shaft
@@ -196,41 +210,65 @@ def classify(part: KitPart) -> Features:
     if "Wire Clip" in name:
         return Features(LR.CableAndClip, port_types={LR.AxleHole})
 
+    # --- Transmission
     if cat == CAT_GEARS:
         if m := TOOTH_COUNT.search(name):
             cls = LR.WormGear if "Worm" in name else (
                 LR.BevelGear if "Bevel" in name else LR.SpurGear
             )
             return Features(cls, tooth_count=int(m.group(1)), port_types={LR.AxleHole})
-        # Racks and other toothed parts without a tooth count in the name.
-        return Features(
-            LR.TorqueTransmitter,
-            length_studs=max_dimension(name),
-            port_types={LR.PinHole, LR.AxleHole},
-        )
-
-    if cat == CAT_AXLES and (m := AXLE_LENGTH.search(name)):
-        return Features(LR.Axle, length_studs=Decimal(m.group(1)))
-
+        if "Rack" in name:
+            return Features(
+                LR.Rack, length_studs=max_dimension(name), port_types={LR.PinHole, LR.AxleHole}
+            )
+        return Features(LR.Transmission, port_types={LR.AxleHole})
     if cat == CAT_WHEELS_TYRES:
-        is_tyre_only = name.startswith(("Tyre", "Technic Wedge Belt Wheel Tire"))
-        return Features(LR.Wheel, port_types=set() if is_tyre_only else {LR.AxleHole})
+        if name.startswith(("Tyre", "Technic Wedge Belt Wheel Tire")):
+            return Features(LR.Transmission)  # tyre without its hub
+        return Features(LR.WheelHub, port_types={LR.AxleHole})
     if "Rubber Belt" in name:
-        return Features(LR.TorqueTransmitter)
+        return Features(LR.Transmission)
 
+    # --- Joint connectors
+    if cat == CAT_AXLES and (m := AXLE_LENGTH.search(name)):
+        return Features(LR.Axle, length_studs=Decimal(m.group(1)), families={"Axle"})
     if cat == CAT_PINS:
+        if "Towball" in name:
+            return Features(LR.BallJoint, families={"Pin", "Ball"})
         if "Axle Pin" in name:
-            cls = LR.AxlePin
-        elif "without Friction" in name or "Friction" not in name:
-            cls = LR.FrictionlessPin
-        else:
-            cls = LR.FrictionPin
-        return Features(cls)
+            return Features(LR.AxlePin, families={"Pin", "Axle"})
+        if "without Friction" in name or "Friction" not in name:
+            return Features(LR.FrictionlessPin, families={"Pin"})
+        return Features(LR.FrictionPin, families={"Pin"})
+    if "Hinge" in name:
+        return Features(LR.Hinge, families={"Hinge"})
     if cat == CAT_BUSHES and "Bush" in name:
-        return Features(LR.Bush, port_types={LR.AxleHole})
+        return Features(LR.JointConnector, port_types={LR.AxleHole}, families={"Axle"})
+    if cat == CAT_TECHNIC_CONNECTORS:
+        # Couplers (angled axle/pin connectors, pin hubs) stay generic joint
+        # connectors; connectorFamily and port types carry their interfaces.
+        f = Features(LR.JointConnector)
+        if "Pin" in name:
+            f.families.add("Pin")
+            f.port_types.add(LR.PinHole)
+        if "Axle" in name:
+            f.families.add("Axle")
+            f.port_types.add(LR.AxleHole)
+        return f
+    if name.startswith("Technic Plate"):
+        return Features(
+            LR.StudConnector, port_types={LR.Stud, LR.PinHole}, families={"Stud", "Pin"}
+        )
+    if cat in CAT_STUDDED and ("Jumper" in name or "Axle Hole" in name):
+        f = Features(LR.StudConnector, port_types={LR.Stud}, families={"Stud"})
+        if "Axle Hole" in name:
+            f.port_types.add(LR.AxleHole)
+            f.families.add("Axle")
+        return f
 
+    # --- Kinematic links
     if cat == CAT_FRAMES:
-        return Features(LR.Frame, port_types={LR.PinHole})
+        return Features(LR.Frame, length_studs=max_dimension(name), port_types={LR.PinHole})
     if "Beam" in name or "Technic Link" in name:
         ports = {LR.PinHole}
         if "Axle Hole" in name:
@@ -248,17 +286,10 @@ def classify(part: KitPart) -> Features:
             length_studs=max_dimension(name),
             port_types=ports,
         )
+    if cat == CAT_PANELS:
+        return Features(LR.Panel, length_studs=max_dimension(name), port_types={LR.PinHole})
 
-    if cat == CAT_TECHNIC_CONNECTORS:
-        ports = set()
-        if "Pin Connector" in name or "Pin Hole" in name or "Axle and Pin" in name:
-            ports.add(LR.PinHole)
-        if "Axle" in name:
-            ports.add(LR.AxleHole)
-        return Features(LR.Connector, port_types=ports)
-    if cat == CAT_PANELS or name.startswith("Technic Plate"):
-        return Features(LR.StructuralElement, port_types={LR.PinHole})
-
+    # --- Everything else (System bodywork, storage, battery, ...)
     f = Features(LR.Part)
     if cat in CAT_STUDDED:
         f.port_types.add(LR.Stud)
@@ -333,9 +364,12 @@ def build_graph(raw_dir: Path) -> tuple[Graph, dict]:
         for port in f.port_types:
             g.add((s, LR.hasPortType, port))
 
-        if f.rdf_class in (LR.FrictionPin, LR.FrictionlessPin, LR.AxlePin):
+        for family in sorted(f.families):
+            g.add((s, LR.connectorFamily, Literal(family, datatype=XSD.string)))
+
+        if f.rdf_class in PIN_INSERTS:
             g.add((LR.PinHole, LR.acceptsConnector, s))
-        if f.rdf_class == LR.AxlePin:
+        if f.rdf_class in AXLE_INSERTS:
             g.add((LR.AxleHole, LR.acceptsConnector, s))
 
     stats = {

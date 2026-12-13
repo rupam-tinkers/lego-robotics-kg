@@ -1,4 +1,4 @@
-# Competency query 2: the electronics in the kit (hub, motors, sensors).
+# Competency query 2: the robot's electronics (controller hub, actuators, sensors).
 # One row per part; the port types it exposes are folded into ?portTypes.
 # Class membership follows rdfs:subClassOf from the ontology, so new
 # Actuator/Sensor subclasses are picked up automatically.
@@ -9,9 +9,9 @@ PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>
 SELECT ?part ?type ?typeLabel ?partName ?ldrawId ?quantity ?portCount
        (GROUP_CONCAT(DISTINCT ?portLabel; SEPARATOR=", ") AS ?portTypes)
 WHERE {
-  VALUES ?family { lr:Hub lr:Actuator lr:Sensor }
+  VALUES ?role { lr:ControllerHub lr:Actuator lr:Sensor }
 
-  ?type rdfs:subClassOf+ ?family ;
+  ?type rdfs:subClassOf* ?role ;
         rdfs:label ?typeLabel .
   ?part rdf:type ?type ;
         lr:partName ?partName ;

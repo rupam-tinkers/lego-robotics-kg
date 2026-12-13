@@ -3,6 +3,7 @@ from pathlib import Path
 
 import pytest
 from rdflib import BNode, Graph, Literal, Namespace, URIRef
+from rdflib.collection import Collection
 from rdflib.namespace import OWL, RDF, RDFS, XSD
 
 ONTOLOGY_PATH = Path(__file__).resolve().parents[1] / "ontology" / "robotics_ontology.ttl"
@@ -27,6 +28,12 @@ def named(g: Graph, rdf_type: URIRef) -> set[URIRef]:
 
 def superclasses(onto: Graph, cls: URIRef) -> set[URIRef]:
     return set(onto.transitive_objects(cls, RDFS.subClassOf))
+
+
+def enumeration(onto: Graph, datatype) -> set | None:
+    """Values of an owl:oneOf data range, or None if `datatype` is not an enumeration."""
+    members = onto.value(datatype, OWL.oneOf)
+    return set(Collection(onto, members)) if members is not None else None
 
 
 def domain_range_violations(onto: Graph, data: Graph) -> list[str]:
@@ -60,7 +67,11 @@ def domain_range_violations(onto: Graph, data: Graph) -> list[str]:
                 errors.append(f"{s} {p}: subject not a {dom}")
         for rng in onto.objects(p, RDFS.range):
             if p in datatype_props:
-                if not isinstance(o, Literal) or o.datatype != rng:
+                allowed = enumeration(onto, rng)
+                if allowed is not None:
+                    if o not in allowed:
+                        errors.append(f"{s} {p} {o!r}: not one of {sorted(map(str, allowed))}")
+                elif not isinstance(o, Literal) or o.datatype != rng:
                     errors.append(f"{s} {p} {o!r}: expected literal of {rng}")
             elif rng not in types_of(o):
                 errors.append(f"{s} {p} {o}: object not a {rng}")
@@ -133,20 +144,38 @@ def test_every_property_has_domain_and_range(onto):
 @pytest.mark.parametrize(
     "parent, children",
     [
-        (LR.Part, [LR.Hub, LR.Actuator, LR.Sensor, LR.TorqueTransmitter,
-                   LR.StructuralElement, LR.Connector, LR.CableAndClip]),
-        (LR.Hub, [LR.ProgrammableHub]),
-        (LR.Actuator, [LR.LargeMotor, LR.MediumMotor]),
+        (LR.Part, [LR.ControllerHub, LR.Actuator, LR.Sensor, LR.Transmission,
+                   LR.KinematicLink, LR.JointConnector, LR.CableAndClip]),
+        (LR.Actuator, [LR.Motor]),
+        (LR.Motor, [LR.LargeMotor, LR.MediumMotor]),
         (LR.Sensor, [LR.ColorSensor, LR.DistanceSensor, LR.ForceSensor]),
-        (LR.TorqueTransmitter, [LR.SpurGear, LR.BevelGear, LR.WormGear, LR.Axle, LR.Wheel]),
-        (LR.StructuralElement, [LR.StraightBeam, LR.AngularBeam, LR.Frame]),
-        (LR.Connector, [LR.FrictionPin, LR.FrictionlessPin, LR.AxlePin, LR.Bush]),
+        (LR.Transmission, [LR.SpurGear, LR.BevelGear, LR.WormGear, LR.Rack, LR.WheelHub]),
+        (LR.KinematicLink, [LR.Beam, LR.Frame, LR.Panel]),
+        (LR.Beam, [LR.StraightBeam, LR.AngularBeam]),
+        (LR.JointConnector, [LR.Pin, LR.Axle, LR.StudConnector, LR.Hinge, LR.BallJoint]),
+        (LR.Pin, [LR.FrictionPin, LR.FrictionlessPin, LR.AxlePin]),
     ],
     ids=lambda v: v.fragment if isinstance(v, URIRef) else None,
 )
 def test_part_hierarchy(onto, parent, children):
     for child in children:
         assert (child, RDFS.subClassOf, parent) in onto, f"{child} not subClassOf {parent}"
+
+
+def test_legacy_classes_removed(onto):
+    # Replaced in the robotics-first refactor (ontology v0.2.0).
+    legacy = ("Hub", "ProgrammableHub", "TorqueTransmitter", "Wheel",
+              "StructuralElement", "Connector", "Bush")
+    for name in legacy:
+        assert (LR[name], None, None) not in onto, f"lr:{name} still defined"
+        assert (None, None, LR[name]) not in onto, f"lr:{name} still referenced"
+
+
+def test_connector_family_is_bricknet_enumeration(onto):
+    assert (LR.connectorFamily, RDFS.domain, LR.JointConnector) in onto
+    allowed = enumeration(onto, onto.value(LR.connectorFamily, RDFS.range))
+    assert allowed == {Literal(f, datatype=XSD.string)
+                       for f in ("Stud", "Pin", "Axle", "Hinge", "Ball")}
 
 
 def test_port_type_individuals(onto):
@@ -191,3 +220,18 @@ def test_checker_flags_bad_gear_mesh(onto):
     assert any("drivenGear" in e and "object not a" in e for e in errors)
     assert any("hasToothCount" in e and "subject not a" in e for e in errors)
     assert any("hasToothCount" in e and "expected literal" in e for e in errors)
+
+
+def test_checker_flags_bad_connector_family(onto):
+    g = Graph()
+    pin = LRDATA["part_61332"]
+    g.add((pin, RDF.type, LR.FrictionPin))
+    g.add((pin, LR.connectorFamily, Literal("Pin", datatype=XSD.string)))
+    assert domain_range_violations(onto, g) == []
+    g.add((pin, LR.connectorFamily, Literal("Clip", datatype=XSD.string)))
+    beam = LRDATA["part_32278"]
+    g.add((beam, RDF.type, LR.StraightBeam))
+    g.add((beam, LR.connectorFamily, Literal("Pin", datatype=XSD.string)))
+    errors = domain_range_violations(onto, g)
+    assert any("Clip" in e and "not one of" in e for e in errors)
+    assert any("part_32278" in e and "subject not a" in e for e in errors)
