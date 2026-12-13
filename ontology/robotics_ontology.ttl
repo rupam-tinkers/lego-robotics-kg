@@ -12,7 +12,7 @@
     a owl:Ontology ;
     rdfs:label "LEGO Robotics Ontology"@en ;
     rdfs:comment "Robotics-first OWL 2 / RDFS vocabulary for LEGO Education SPIKE Prime (45678-1): Technic parts modelled as modular robot hardware (controller, actuators, sensors, transmission, kinematic links, joint connectors), with port and connector-family interfaces and candidate robot designs for SHACL validation."@en ;
-    owl:versionInfo "0.2.0" .
+    owl:versionInfo "0.3.0" .
 
 #################################################################
 #   Part hierarchy (robotics roles)
@@ -297,6 +297,37 @@ lr:GearMeshPair
     owl:members ( lr:Part lr:PortType lr:RobotDesign lr:PartUsage lr:Connection lr:GearMeshPair ) .
 
 #################################################################
+#   Candidate build (assembly graph) vocabulary
+#   Validated against the kit graph by ontology/constraints.shacl.ttl
+#################################################################
+
+lr:PortConnection
+    a owl:Class ;
+    rdfs:subClassOf lr:Connection ;
+    rdfs:label "Port Connection"@en ;
+    rdfs:comment "A connection in a robot design between two part usages, recording the family of the inserted connector (lr:connectorFamily) and of the socket it enters (lr:targetSocketFamily)."@en .
+
+lr:GearMesh
+    a owl:Class ;
+    rdfs:subClassOf lr:GearMeshPair ;
+    rdfs:label "Gear Mesh"@en ;
+    rdfs:comment "A meshing of two kit gears in a robot design (lr:driverPart, lr:drivenPart) with the designed axle centre distance in LDraw units (lr:centerDistanceLDU)."@en .
+
+lr:MotorMount
+    a owl:Class ;
+    rdfs:label "Motor Mount"@en ;
+    rdfs:comment "The fixing of one motor usage to the robot's structure, with the number of independent anchor points (pins or axles) holding it."@en .
+
+lr:DriveWheel
+    a owl:Class ;
+    rdfs:label "Drive Wheel"@en ;
+    rdfs:comment "A powered wheel of a robot design on one side of the chassis, with its wheel part and the effective gear ratio from motor to wheel."@en .
+
+[] a owl:AllDisjointClasses ;
+    owl:members ( lr:Part lr:PortType lr:RobotDesign lr:PartUsage lr:Connection
+                  lr:GearMeshPair lr:MotorMount lr:DriveWheel ) .
+
+#################################################################
 #   Datatype properties — part catalogue
 #################################################################
 
@@ -366,8 +397,11 @@ lr:portCount
 lr:connectorFamily
     a owl:DatatypeProperty ;
     rdfs:label "connector family"@en ;
-    rdfs:comment "A canonical connection family (BrickNet) through which a joint connector couples to other parts: Stud, Pin, Axle, Hinge or Ball. Multi-valued, e.g. an axle pin is both Pin and Axle."@en ;
-    rdfs:domain lr:JointConnector ;
+    rdfs:comment "A canonical connection family (BrickNet) through which a joint connector couples to other parts: Stud, Pin, Axle, Hinge or Ball. Multi-valued, e.g. an axle pin is both Pin and Axle. On a port connection in a robot design it names the family of the inserted connector."@en ;
+    rdfs:domain [
+        a owl:Class ;
+        owl:unionOf ( lr:JointConnector lr:PortConnection )
+    ] ;
     rdfs:range [
         a rdfs:Datatype ;
         owl:oneOf ( "Stud"^^xsd:string "Pin"^^xsd:string "Axle"^^xsd:string
@@ -485,4 +519,106 @@ lr:centerDistanceStuds
     rdfs:label "centre distance (studs)"@en ;
     rdfs:comment "The distance between driver and driven axle centres in stud units; for Technic spur gears this should equal (teeth_a + teeth_b) / 16."@en ;
     rdfs:domain lr:GearMeshPair ;
+    rdfs:range xsd:decimal .
+
+#################################################################
+#   Candidate build properties
+#################################################################
+
+lr:fromUsage
+    a owl:ObjectProperty , owl:FunctionalProperty ;
+    rdfs:label "from usage"@en ;
+    rdfs:comment "The part usage that carries the inserted connector in a port connection."@en ;
+    rdfs:domain lr:PortConnection ;
+    rdfs:range lr:PartUsage .
+
+lr:toUsage
+    a owl:ObjectProperty , owl:FunctionalProperty ;
+    rdfs:label "to usage"@en ;
+    rdfs:comment "The part usage that provides the socket in a port connection."@en ;
+    rdfs:domain lr:PortConnection ;
+    rdfs:range lr:PartUsage .
+
+lr:targetSocketFamily
+    a owl:DatatypeProperty ;
+    rdfs:label "target socket family"@en ;
+    rdfs:comment "The connector family the receiving socket of a port connection accepts (Stud, Pin, Axle, Hinge or Ball); it must equal the connection's lr:connectorFamily."@en ;
+    rdfs:domain lr:PortConnection ;
+    rdfs:range [
+        a rdfs:Datatype ;
+        owl:oneOf ( "Stud"^^xsd:string "Pin"^^xsd:string "Axle"^^xsd:string
+                    "Hinge"^^xsd:string "Ball"^^xsd:string )
+    ] .
+
+lr:driverPart
+    a owl:ObjectProperty , owl:FunctionalProperty ;
+    rdfs:label "driver part"@en ;
+    rdfs:comment "The kit gear on the input (powered) side of a gear mesh."@en ;
+    rdfs:domain lr:GearMesh ;
+    rdfs:range lr:Gear .
+
+lr:drivenPart
+    a owl:ObjectProperty , owl:FunctionalProperty ;
+    rdfs:label "driven part"@en ;
+    rdfs:comment "The kit gear on the output side of a gear mesh."@en ;
+    rdfs:domain lr:GearMesh ;
+    rdfs:range lr:Gear .
+
+lr:centerDistanceLDU
+    a owl:DatatypeProperty , owl:FunctionalProperty ;
+    rdfs:label "centre distance (LDU)"@en ;
+    rdfs:comment "The designed distance between driver and driven axle centres in LDraw units (20 LDU = 1 stud); must equal (teeth_driver + teeth_driven) / 16 * 20."@en ;
+    rdfs:domain lr:GearMesh ;
+    rdfs:range xsd:decimal .
+
+lr:hasMotorMount
+    a owl:ObjectProperty ;
+    rdfs:label "has motor mount"@en ;
+    rdfs:comment "Relates a robot design to one of its motor mounts."@en ;
+    rdfs:domain lr:RobotDesign ;
+    rdfs:range lr:MotorMount .
+
+lr:motorUsage
+    a owl:ObjectProperty , owl:FunctionalProperty ;
+    rdfs:label "motor usage"@en ;
+    rdfs:comment "The part usage of the motor fixed by a motor mount."@en ;
+    rdfs:domain lr:MotorMount ;
+    rdfs:range lr:PartUsage .
+
+lr:anchorCount
+    a owl:DatatypeProperty , owl:FunctionalProperty ;
+    rdfs:label "anchor count"@en ;
+    rdfs:comment "The number of independent anchor points (pins or axles) fixing a motor to the structure; at least 2 are needed to resist motor torque."@en ;
+    rdfs:domain lr:MotorMount ;
+    rdfs:range xsd:integer .
+
+lr:hasDriveWheel
+    a owl:ObjectProperty ;
+    rdfs:label "has drive wheel"@en ;
+    rdfs:comment "Relates a robot design to one of its powered wheels."@en ;
+    rdfs:domain lr:RobotDesign ;
+    rdfs:range lr:DriveWheel .
+
+lr:side
+    a owl:DatatypeProperty , owl:FunctionalProperty ;
+    rdfs:label "side"@en ;
+    rdfs:comment "The chassis side of a drive wheel: \"left\" or \"right\"."@en ;
+    rdfs:domain lr:DriveWheel ;
+    rdfs:range [
+        a rdfs:Datatype ;
+        owl:oneOf ( "left"^^xsd:string "right"^^xsd:string )
+    ] .
+
+lr:wheelPart
+    a owl:ObjectProperty , owl:FunctionalProperty ;
+    rdfs:label "wheel part"@en ;
+    rdfs:comment "The kit wheel used by a drive wheel."@en ;
+    rdfs:domain lr:DriveWheel ;
+    rdfs:range lr:WheelHub .
+
+lr:effectiveGearRatio
+    a owl:DatatypeProperty , owl:FunctionalProperty ;
+    rdfs:label "effective gear ratio"@en ;
+    rdfs:comment "The overall reduction from motor to wheel, in motor turns per wheel turn (e.g. 3.0 for a 12T gear driving a 36T gear on the wheel axle)."@en ;
+    rdfs:domain lr:DriveWheel ;
     rdfs:range xsd:decimal .

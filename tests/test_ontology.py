@@ -36,6 +36,19 @@ def enumeration(onto: Graph, datatype) -> set | None:
     return set(Collection(onto, members)) if members is not None else None
 
 
+def union_members(onto: Graph, cls) -> set:
+    """Members of an owl:unionOf class expression, or {cls} for a named class."""
+    members = onto.value(cls, OWL.unionOf)
+    return set(Collection(onto, members)) if members is not None else {cls}
+
+
+def as_typed(term):
+    """RDF 1.1: a plain literal without language tag is an xsd:string."""
+    if isinstance(term, Literal) and term.datatype is None and term.language is None:
+        return Literal(str(term), datatype=XSD.string)
+    return term
+
+
 def domain_range_violations(onto: Graph, data: Graph) -> list[str]:
     """Check every lr: triple in `data` against the ontology's declarations,
     rdfs:domain and rdfs:range (closed-world, no inference beyond subClassOf*)."""
@@ -62,8 +75,9 @@ def domain_range_violations(onto: Graph, data: Graph) -> list[str]:
         if p not in object_props | datatype_props:
             errors.append(f"undeclared property {p}")
             continue
+        o = as_typed(o)
         for dom in onto.objects(p, RDFS.domain):
-            if dom not in types_of(s):
+            if not union_members(onto, dom) & types_of(s):
                 errors.append(f"{s} {p}: subject not a {dom}")
         for rng in onto.objects(p, RDFS.range):
             if p in datatype_props:
@@ -172,7 +186,8 @@ def test_legacy_classes_removed(onto):
 
 
 def test_connector_family_is_bricknet_enumeration(onto):
-    assert (LR.connectorFamily, RDFS.domain, LR.JointConnector) in onto
+    domain = onto.value(LR.connectorFamily, RDFS.domain)
+    assert union_members(onto, domain) == {LR.JointConnector, LR.PortConnection}
     allowed = enumeration(onto, onto.value(LR.connectorFamily, RDFS.range))
     assert allowed == {Literal(f, datatype=XSD.string)
                        for f in ("Stud", "Pin", "Axle", "Hinge", "Ball")}

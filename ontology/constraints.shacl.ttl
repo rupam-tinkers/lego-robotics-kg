@@ -1,0 +1,231 @@
+@prefix lr:   <https://rupam-tinkers.github.io/lego-robotics-kg/ontology#> .
+@prefix lrsh: <https://rupam-tinkers.github.io/lego-robotics-kg/shapes#> .
+@prefix owl:  <http://www.w3.org/2002/07/owl#> .
+@prefix rdf:  <http://www.w3.org/1999/02/22-rdf-syntax-ns#> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix sh:   <http://www.w3.org/ns/shacl#> .
+@prefix xsd:  <http://www.w3.org/2001/XMLSchema#> .
+
+#################################################################
+#   Shapes graph header and SPARQL prefix declarations
+#
+#   Validate a candidate lr:RobotDesign against the kit:
+#     data graph   = ontology/robotics_ontology.ttl
+#                  + data/spike_prime_45678.ttl
+#                  + the design graph
+#     shapes graph = this file
+#   e.g. pyshacl.validate(data, shacl_graph=shapes, advanced=True)
+#
+#   Every constraint is SHACL-SPARQL: each solution of the SELECT is one
+#   violation for the focus node $this (a lr:RobotDesign).
+#################################################################
+
+<https://rupam-tinkers.github.io/lego-robotics-kg/shapes>
+    a owl:Ontology ;
+    rdfs:label "LEGO Robotics design constraints"@en ;
+    rdfs:comment "Deterministic SHACL guardrails for candidate SPIKE Prime (45678-1) robot designs: kit inventory, hub ports, connector compatibility, gear geometry, motor mounting and drive symmetry."@en ;
+    owl:imports <https://rupam-tinkers.github.io/lego-robotics-kg/ontology> ;
+    sh:declare
+        [ sh:prefix "lr" ;
+          sh:namespace "https://rupam-tinkers.github.io/lego-robotics-kg/ontology#"^^xsd:anyURI ] ,
+        [ sh:prefix "rdf" ;
+          sh:namespace "http://www.w3.org/1999/02/22-rdf-syntax-ns#"^^xsd:anyURI ] ,
+        [ sh:prefix "rdfs" ;
+          sh:namespace "http://www.w3.org/2000/01/rdf-schema#"^^xsd:anyURI ] ,
+        [ sh:prefix "xsd" ;
+          sh:namespace "http://www.w3.org/2001/XMLSchema#"^^xsd:anyURI ] .
+
+#################################################################
+#   1. Inventory cap
+#################################################################
+
+lrsh:InventoryCapShape
+    a sh:NodeShape ;
+    sh:targetClass lr:RobotDesign ;
+    rdfs:label "Inventory cap"@en ;
+    rdfs:comment "The total used quantity of each kit part, summed over all part usages, must not exceed its lr:inKitQuantity; parts absent from the kit have quantity 0."@en ;
+    sh:sparql [
+        a sh:SPARQLConstraint ;
+        sh:prefixes <https://rupam-tinkers.github.io/lego-robotics-kg/shapes> ;
+        sh:message "Part {?partName} ({?part}) is used {?used} times but the SPIKE Prime 45678-1 kit provides {?available}. Reduce its lr:usedQuantity or substitute an equivalent part with spare stock."@en ;
+        sh:select """
+            SELECT $this ?part ?partName ?used ?available (?part AS ?value)
+            WHERE {
+              {
+                SELECT $this ?part (SUM(?quantity) AS ?used)
+                WHERE {
+                  $this lr:hasPartUsage ?usage .
+                  ?usage lr:usesPart ?part ;
+                         lr:usedQuantity ?quantity .
+                }
+                GROUP BY $this ?part
+              }
+              OPTIONAL { ?part lr:inKitQuantity ?kitQuantity }
+              OPTIONAL { ?part lr:partName ?name }
+              BIND (COALESCE(?kitQuantity, 0) AS ?available)
+              BIND (COALESCE(STR(?name), "a part not in the kit") AS ?partName)
+              FILTER (?used > ?available)
+            }
+            """ ;
+    ] .
+
+#################################################################
+#   2. Hub port budget
+#################################################################
+
+lrsh:HubPortBudgetShape
+    a sh:NodeShape ;
+    sh:targetClass lr:RobotDesign ;
+    rdfs:label "Hub port budget"@en ;
+    rdfs:comment "Motors and sensors each occupy one LPF2 port; the SPIKE Prime Large Hub has 6."@en ;
+    sh:sparql [
+        a sh:SPARQLConstraint ;
+        sh:prefixes <https://rupam-tinkers.github.io/lego-robotics-kg/shapes> ;
+        sh:message "Design uses {?devices} motors and sensors but the SPIKE Prime Large Hub has only 6 LPF2 ports. Remove {?excess} motor or sensor usage(s)."@en ;
+        sh:select """
+            SELECT $this ?devices ?excess
+            WHERE {
+              {
+                SELECT $this (SUM(?quantity) AS ?devices)
+                WHERE {
+                  $this lr:hasPartUsage ?usage .
+                  ?usage lr:usesPart ?part ;
+                         lr:usedQuantity ?quantity .
+                  FILTER (EXISTS { ?part rdf:type/rdfs:subClassOf* lr:Motor }
+                          || EXISTS { ?part rdf:type/rdfs:subClassOf* lr:Sensor })
+                }
+                GROUP BY $this
+              }
+              BIND (?devices - 6 AS ?excess)
+              FILTER (?devices > 6)
+            }
+            """ ;
+    ] .
+
+#################################################################
+#   3. Connector compatibility
+#################################################################
+
+lrsh:ConnectorCompatibilityShape
+    a sh:NodeShape ;
+    sh:targetClass lr:RobotDesign ;
+    rdfs:label "Connector compatibility"@en ;
+    rdfs:comment "On every port connection the inserted connector family must match the family the target socket accepts."@en ;
+    sh:sparql [
+        a sh:SPARQLConstraint ;
+        sh:prefixes <https://rupam-tinkers.github.io/lego-robotics-kg/shapes> ;
+        sh:message "Connection {?connection} inserts a connector of family {?family} into a socket that only accepts {?socket}. Use a connector of family {?socket} there, or target a socket of family {?family} instead."@en ;
+        sh:select """
+            SELECT $this ?connection ?family ?socket (?connection AS ?value)
+            WHERE {
+              $this lr:hasConnection ?connection .
+              ?connection rdf:type lr:PortConnection ;
+                          lr:connectorFamily ?family ;
+                          lr:targetSocketFamily ?socket .
+              FILTER (STR(?family) != STR(?socket))
+            }
+            """ ;
+    ] .
+
+#################################################################
+#   4. Gear mesh centre distance
+#################################################################
+
+lrsh:GearMeshDistanceShape
+    a sh:NodeShape ;
+    sh:targetClass lr:RobotDesign ;
+    rdfs:label "Gear mesh distance"@en ;
+    rdfs:comment "Meshing Technic gears must sit (T_driver + T_driven) / 16 studs apart, i.e. that value * 20 LDU, within 0.1 LDU."@en ;
+    sh:sparql [
+        a sh:SPARQLConstraint ;
+        sh:prefixes <https://rupam-tinkers.github.io/lego-robotics-kg/shapes> ;
+        sh:message "Gear mesh {?mesh} places {?driverName} and {?drivenName} {?actual} LDU apart, but their tooth counts require {?expected} LDU. Move the axles to (T_driver + T_driven) / 16 * 20 LDU, or choose gears whose sum of teeth fits the spacing."@en ;
+        sh:select """
+            SELECT $this ?mesh ?driverName ?drivenName ?actual ?expected (?mesh AS ?value)
+            WHERE {
+              $this lr:hasGearMesh ?mesh .
+              ?mesh rdf:type lr:GearMesh ;
+                    lr:driverPart ?driver ;
+                    lr:drivenPart ?driven ;
+                    lr:centerDistanceLDU ?actual .
+              OPTIONAL { ?driver lr:hasToothCount ?driverTeeth }
+              OPTIONAL { ?driven lr:hasToothCount ?drivenTeeth }
+              OPTIONAL { ?driver lr:partName ?driverLabel }
+              OPTIONAL { ?driven lr:partName ?drivenLabel }
+              BIND (COALESCE(STR(?driverLabel), STR(?driver)) AS ?driverName)
+              BIND (COALESCE(STR(?drivenLabel), STR(?driven)) AS ?drivenName)
+              BIND ((?driverTeeth + ?drivenTeeth) / 16.0 * 20.0 AS ?expected)
+              FILTER (!BOUND(?expected) || ABS(?actual - ?expected) > 0.1)
+            }
+            """ ;
+    ] .
+
+#################################################################
+#   5. Motor dual anchor
+#################################################################
+
+lrsh:MotorDualAnchorShape
+    a sh:NodeShape ;
+    sh:targetClass lr:RobotDesign ;
+    rdfs:label "Motor dual anchor"@en ;
+    rdfs:comment "Every motor usage needs a motor mount with at least 2 anchor points so motor torque cannot twist a single-pin mount free."@en ;
+    sh:sparql [
+        a sh:SPARQLConstraint ;
+        sh:prefixes <https://rupam-tinkers.github.io/lego-robotics-kg/shapes> ;
+        sh:message "Motor usage {?usage} ({?motorName}) is anchored by {?anchors} point(s); motor torque will twist it loose. Add an lr:MotorMount for it with lr:anchorCount >= 2 (e.g. two pins through the motor's pin holes)."@en ;
+        sh:select """
+            SELECT $this ?usage ?motorName ?anchors (?usage AS ?value)
+            WHERE {
+              $this lr:hasPartUsage ?usage .
+              ?usage lr:usesPart ?motor .
+              ?motor rdf:type/rdfs:subClassOf* lr:Motor ;
+                     lr:partName ?motorLabel .
+              BIND (STR(?motorLabel) AS ?motorName)
+              FILTER NOT EXISTS {
+                $this lr:hasMotorMount ?mount .
+                ?mount lr:motorUsage ?usage ;
+                       lr:anchorCount ?count .
+                FILTER (?count >= 2)
+              }
+              OPTIONAL {
+                $this lr:hasMotorMount ?weakMount .
+                ?weakMount lr:motorUsage ?usage ;
+                           lr:anchorCount ?weakCount .
+              }
+              BIND (COALESCE(?weakCount, 0) AS ?anchors)
+            }
+            """ ;
+    ] .
+
+#################################################################
+#   6. Symmetric drive wheels
+#################################################################
+
+lrsh:SymmetricDriveWheelShape
+    a sh:NodeShape ;
+    sh:targetClass lr:RobotDesign ;
+    rdfs:label "Symmetric drive wheels"@en ;
+    rdfs:comment "A differential-drive robot needs the same wheel part and the same effective gear ratio (within 0.01) on the left and right, or it will not drive straight."@en ;
+    sh:sparql [
+        a sh:SPARQLConstraint ;
+        sh:prefixes <https://rupam-tinkers.github.io/lego-robotics-kg/shapes> ;
+        sh:message "Left drive wheel uses {?leftName} at ratio {?leftRatio} but right uses {?rightName} at ratio {?rightRatio}; the robot will veer. Use the same wheel part and the same gear train on both sides."@en ;
+        sh:select """
+            SELECT $this ?leftName ?rightName ?leftRatio ?rightRatio
+            WHERE {
+              $this lr:hasDriveWheel ?left , ?right .
+              ?left lr:side ?leftSide ;
+                    lr:wheelPart ?leftWheel ;
+                    lr:effectiveGearRatio ?leftRatio .
+              ?right lr:side ?rightSide ;
+                     lr:wheelPart ?rightWheel ;
+                     lr:effectiveGearRatio ?rightRatio .
+              FILTER (STR(?leftSide) = "left" && STR(?rightSide) = "right")
+              FILTER (?leftWheel != ?rightWheel || ABS(?leftRatio - ?rightRatio) > 0.01)
+              OPTIONAL { ?leftWheel lr:partName ?leftLabel }
+              OPTIONAL { ?rightWheel lr:partName ?rightLabel }
+              BIND (COALESCE(STR(?leftLabel), STR(?leftWheel)) AS ?leftName)
+              BIND (COALESCE(STR(?rightLabel), STR(?rightWheel)) AS ?rightName)
+            }
+            """ ;
+    ] .

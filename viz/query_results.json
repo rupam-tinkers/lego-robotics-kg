@@ -1,7 +1,7 @@
 {
   "meta": {
     "set_num": "45678-1",
-    "triples": 1322,
+    "triples": 1453,
     "class_counts": [
       {
         "class": "lr:Part",
