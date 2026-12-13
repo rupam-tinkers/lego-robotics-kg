@@ -1,0 +1,438 @@
+{
+  "meta": {
+    "set_num": "45678-1",
+    "triples": 1218
+  },
+  "queries": {
+    "01_gear_ratios": {
+      "file": "queries/01_gear_ratios.rq",
+      "description": "Competency query 1: speed-reduction gear pairs available in the SPIKE Prime kit.",
+      "variables": [
+        "driverName",
+        "driverLdrawId",
+        "driverTeeth",
+        "drivenName",
+        "drivenLdrawId",
+        "drivenTeeth",
+        "ratio",
+        "driverQty",
+        "drivenQty"
+      ],
+      "row_count": 2,
+      "rows": [
+        {
+          "driverName": "Technic Gear 12 Tooth Double Bevel",
+          "driverLdrawId": "32270",
+          "driverTeeth": 12,
+          "drivenName": "Technic Gear 36 Tooth Double Bevel",
+          "drivenLdrawId": "32498",
+          "drivenTeeth": 36,
+          "ratio": 3.0,
+          "driverQty": 3,
+          "drivenQty": 3
+        },
+        {
+          "driverName": "Technic Gear 12 Tooth Double Bevel",
+          "driverLdrawId": "32270",
+          "driverTeeth": 12,
+          "drivenName": "Technic Gear 28 Tooth Double Bevel",
+          "drivenLdrawId": "46372",
+          "drivenTeeth": 28,
+          "ratio": 2.3333,
+          "driverQty": 3,
+          "drivenQty": 3
+        }
+      ]
+    },
+    "02_motors_and_sensors": {
+      "file": "queries/02_motors_and_sensors.rq",
+      "description": "Competency query 2: the electronics in the kit (hub, motors, sensors).",
+      "variables": [
+        "part",
+        "type",
+        "typeLabel",
+        "partName",
+        "ldrawId",
+        "quantity",
+        "portCount",
+        "portTypes"
+      ],
+      "row_count": 6,
+      "rows": [
+        {
+          "part": "https://rupam-tinkers.github.io/lego-robotics-kg/data/45678-1#part_37308",
+          "type": "https://rupam-tinkers.github.io/lego-robotics-kg/ontology#ColorSensor",
+          "typeLabel": "Color Sensor",
+          "partName": "Sensor, Color, SPIKE",
+          "ldrawId": "37308c01",
+          "quantity": 1,
+          "portCount": null,
+          "portTypes": "LPF2 Port, Pin Hole"
+        },
+        {
+          "part": "https://rupam-tinkers.github.io/lego-robotics-kg/data/45678-1#part_37316",
+          "type": "https://rupam-tinkers.github.io/lego-robotics-kg/ontology#DistanceSensor",
+          "typeLabel": "Distance Sensor",
+          "partName": "Sensor, Distance, SPIKE",
+          "ldrawId": "37316c01",
+          "quantity": 1,
+          "portCount": null,
+          "portTypes": "LPF2 Port, Pin Hole"
+        },
+        {
+          "part": "https://rupam-tinkers.github.io/lego-robotics-kg/data/45678-1#part_37312",
+          "type": "https://rupam-tinkers.github.io/lego-robotics-kg/ontology#ForceSensor",
+          "typeLabel": "Force Sensor",
+          "partName": "Sensor, Force, SPIKE",
+          "ldrawId": "37312c01",
+          "quantity": 1,
+          "portCount": null,
+          "portTypes": "LPF2 Port, Pin Hole"
+        },
+        {
+          "part": "https://rupam-tinkers.github.io/lego-robotics-kg/data/45678-1#part_54675",
+          "type": "https://rupam-tinkers.github.io/lego-robotics-kg/ontology#LargeMotor",
+          "typeLabel": "Large Motor",
+          "partName": "Motor, Large Angular, SPIKE, White Housing, White Wire",
+          "ldrawId": "54675c01",
+          "quantity": 1,
+          "portCount": null,
+          "portTypes": "Axle Hole, LPF2 Port, Pin Hole"
+        },
+        {
+          "part": "https://rupam-tinkers.github.io/lego-robotics-kg/data/45678-1#part_54696",
+          "type": "https://rupam-tinkers.github.io/lego-robotics-kg/ontology#MediumMotor",
+          "typeLabel": "Medium Motor",
+          "partName": "Motor, Medium Servo SPIKE",
+          "ldrawId": "54696p01c01",
+          "quantity": 2,
+          "portCount": null,
+          "portTypes": "Axle Hole, LPF2 Port, Pin Hole"
+        },
+        {
+          "part": "https://rupam-tinkers.github.io/lego-robotics-kg/data/45678-1#part_45601",
+          "type": "https://rupam-tinkers.github.io/lego-robotics-kg/ontology#ProgrammableHub",
+          "typeLabel": "Programmable Hub",
+          "partName": "Hub, Programmable, SPIKE 6-Port",
+          "ldrawId": "45601",
+          "quantity": 1,
+          "portCount": 6,
+          "portTypes": "LPF2 Port, Pin Hole"
+        }
+      ]
+    },
+    "03_structural_beams_and_axles": {
+      "file": "queries/03_structural_beams_and_axles.rq",
+      "description": "Competency query 3: structural parts and axles, longest first.",
+      "variables": [
+        "part",
+        "type",
+        "typeLabel",
+        "partName",
+        "ldrawId",
+        "lengthStuds",
+        "quantity"
+      ],
+      "row_count": 33,
+      "rows": [
+        {
+          "part": "https://rupam-tinkers.github.io/lego-robotics-kg/data/45678-1#part_32278",
+          "type": "https://rupam-tinkers.github.io/lego-robotics-kg/ontology#StraightBeam",
+          "typeLabel": "Straight Beam",
+          "partName": "Technic Beam 1 x 15 Thick",
+          "ldrawId": "32278",
+          "lengthStuds": 15.0,
+          "quantity": 6
+        },
+        {
+          "part": "https://rupam-tinkers.github.io/lego-robotics-kg/data/45678-1#part_41239",
+          "type": "https://rupam-tinkers.github.io/lego-robotics-kg/ontology#StraightBeam",
+          "typeLabel": "Straight Beam",
+          "partName": "Technic Beam 1 x 13 Thick",
+          "ldrawId": "41239",
+          "lengthStuds": 13.0,
+          "quantity": 4
+        },
+        {
+          "part": "https://rupam-tinkers.github.io/lego-robotics-kg/data/45678-1#part_32009",
+          "type": "https://rupam-tinkers.github.io/lego-robotics-kg/ontology#AngularBeam",
+          "typeLabel": "Angular Beam",
+          "partName": "Technic Beam 1 x 11.5 Double Bent Thick",
+          "ldrawId": "32009",
+          "lengthStuds": 11.5,
+          "quantity": 5
+        },
+        {
+          "part": "https://rupam-tinkers.github.io/lego-robotics-kg/data/45678-1#part_23948",
+          "type": "https://rupam-tinkers.github.io/lego-robotics-kg/ontology#Axle",
+          "typeLabel": "Axle",
+          "partName": "Technic Axle 11",
+          "ldrawId": "23948",
+          "lengthStuds": 11.0,
+          "quantity": 3
+        },
+        {
+          "part": "https://rupam-tinkers.github.io/lego-robotics-kg/data/45678-1#part_32525",
+          "type": "https://rupam-tinkers.github.io/lego-robotics-kg/ontology#StraightBeam",
+          "typeLabel": "Straight Beam",
+          "partName": "Technic Beam 1 x 11 Thick",
+          "ldrawId": "32525",
+          "lengthStuds": 11.0,
+          "quantity": 5
+        },
+        {
+          "part": "https://rupam-tinkers.github.io/lego-robotics-kg/data/45678-1#part_60485",
+          "type": "https://rupam-tinkers.github.io/lego-robotics-kg/ontology#Axle",
+          "typeLabel": "Axle",
+          "partName": "Technic Axle 9",
+          "ldrawId": "60485",
+          "lengthStuds": 9.0,
+          "quantity": 6
+        },
+        {
+          "part": "https://rupam-tinkers.github.io/lego-robotics-kg/data/45678-1#part_32271",
+          "type": "https://rupam-tinkers.github.io/lego-robotics-kg/ontology#AngularBeam",
+          "typeLabel": "Angular Beam",
+          "partName": "Technic Beam 1 x 9 Bent (7 - 3) Thick",
+          "ldrawId": "32271",
+          "lengthStuds": 9.0,
+          "quantity": 4
+        },
+        {
+          "part": "https://rupam-tinkers.github.io/lego-robotics-kg/data/45678-1#part_40490",
+          "type": "https://rupam-tinkers.github.io/lego-robotics-kg/ontology#StraightBeam",
+          "typeLabel": "Straight Beam",
+          "partName": "Technic Beam 1 x 9 Thick",
+          "ldrawId": "40490",
+          "lengthStuds": 9.0,
+          "quantity": 5
+        },
+        {
+          "part": "https://rupam-tinkers.github.io/lego-robotics-kg/data/45678-1#part_3707",
+          "type": "https://rupam-tinkers.github.io/lego-robotics-kg/ontology#Axle",
+          "typeLabel": "Axle",
+          "partName": "Technic Axle 8",
+          "ldrawId": "3707",
+          "lengthStuds": 8.0,
+          "quantity": 6
+        },
+        {
+          "part": "https://rupam-tinkers.github.io/lego-robotics-kg/data/45678-1#part_44294",
+          "type": "https://rupam-tinkers.github.io/lego-robotics-kg/ontology#Axle",
+          "typeLabel": "Axle",
+          "partName": "Technic Axle 7",
+          "ldrawId": "44294",
+          "lengthStuds": 7.0,
+          "quantity": 6
+        },
+        {
+          "part": "https://rupam-tinkers.github.io/lego-robotics-kg/data/45678-1#part_32348",
+          "type": "https://rupam-tinkers.github.io/lego-robotics-kg/ontology#AngularBeam",
+          "typeLabel": "Angular Beam",
+          "partName": "Technic Beam 1 x 7 Bent (4 - 4) Thick",
+          "ldrawId": "32348",
+          "lengthStuds": 7.0,
+          "quantity": 5
+        },
+        {
+          "part": "https://rupam-tinkers.github.io/lego-robotics-kg/data/45678-1#part_32524",
+          "type": "https://rupam-tinkers.github.io/lego-robotics-kg/ontology#StraightBeam",
+          "typeLabel": "Straight Beam",
+          "partName": "Technic Beam 1 x 7 Thick",
+          "ldrawId": "32524",
+          "lengthStuds": 7.0,
+          "quantity": 7
+        },
+        {
+          "part": "https://rupam-tinkers.github.io/lego-robotics-kg/data/45678-1#part_32005a",
+          "type": "https://rupam-tinkers.github.io/lego-robotics-kg/ontology#StraightBeam",
+          "typeLabel": "Straight Beam",
+          "partName": "Technic Link 1 x 6 without Stoppers",
+          "ldrawId": "2739a",
+          "lengthStuds": 6.0,
+          "quantity": 3
+        },
+        {
+          "part": "https://rupam-tinkers.github.io/lego-robotics-kg/data/45678-1#part_32073",
+          "type": "https://rupam-tinkers.github.io/lego-robotics-kg/ontology#Axle",
+          "typeLabel": "Axle",
+          "partName": "Technic Axle 5",
+          "ldrawId": "32073",
+          "lengthStuds": 5.0,
+          "quantity": 6
+        },
+        {
+          "part": "https://rupam-tinkers.github.io/lego-robotics-kg/data/45678-1#part_32316",
+          "type": "https://rupam-tinkers.github.io/lego-robotics-kg/ontology#StraightBeam",
+          "typeLabel": "Straight Beam",
+          "partName": "Technic Beam 1 x 5 Thick",
+          "ldrawId": "32316",
+          "lengthStuds": 5.0,
+          "quantity": 5
+        },
+        {
+          "part": "https://rupam-tinkers.github.io/lego-robotics-kg/data/45678-1#part_32526",
+          "type": "https://rupam-tinkers.github.io/lego-robotics-kg/ontology#AngularBeam",
+          "typeLabel": "Angular Beam",
+          "partName": "Technic Beam 3 x 5 L-Shape Thick",
+          "ldrawId": "32526",
+          "lengthStuds": 5.0,
+          "quantity": 5
+        },
+        {
+          "part": "https://rupam-tinkers.github.io/lego-robotics-kg/data/45678-1#part_39370",
+          "type": "https://rupam-tinkers.github.io/lego-robotics-kg/ontology#AngularBeam",
+          "typeLabel": "Angular Beam",
+          "partName": "Technic Beam 3 x 5 with Ball And Castor Joint",
+          "ldrawId": "39370",
+          "lengthStuds": 5.0,
+          "quantity": 1
+        },
+        {
+          "part": "https://rupam-tinkers.github.io/lego-robotics-kg/data/45678-1#part_3705",
+          "type": "https://rupam-tinkers.github.io/lego-robotics-kg/ontology#Axle",
+          "typeLabel": "Axle",
+          "partName": "Technic Axle 4",
+          "ldrawId": "3705",
+          "lengthStuds": 4.0,
+          "quantity": 4
+        },
+        {
+          "part": "https://rupam-tinkers.github.io/lego-robotics-kg/data/45678-1#part_32140",
+          "type": "https://rupam-tinkers.github.io/lego-robotics-kg/ontology#AngularBeam",
+          "typeLabel": "Angular Beam",
+          "partName": "Technic Beam 2 x 4 L-Shape Thick",
+          "ldrawId": "32140",
+          "lengthStuds": 4.0,
+          "quantity": 5
+        },
+        {
+          "part": "https://rupam-tinkers.github.io/lego-robotics-kg/data/45678-1#part_4519",
+          "type": "https://rupam-tinkers.github.io/lego-robotics-kg/ontology#Axle",
+          "typeLabel": "Axle",
+          "partName": "Technic Axle 3",
+          "ldrawId": "4519",
+          "lengthStuds": 3.0,
+          "quantity": 10
+        },
+        {
+          "part": "https://rupam-tinkers.github.io/lego-robotics-kg/data/45678-1#part_32523",
+          "type": "https://rupam-tinkers.github.io/lego-robotics-kg/ontology#StraightBeam",
+          "typeLabel": "Straight Beam",
+          "partName": "Technic Beam 1 x 3 Thick",
+          "ldrawId": "32523",
+          "lengthStuds": 3.0,
+          "quantity": 8
+        },
+        {
+          "part": "https://rupam-tinkers.github.io/lego-robotics-kg/data/45678-1#part_60484",
+          "type": "https://rupam-tinkers.github.io/lego-robotics-kg/ontology#AngularBeam",
+          "typeLabel": "Angular Beam",
+          "partName": "Technic Beam 3 x 3 T-Shape Thick",
+          "ldrawId": "60484",
+          "lengthStuds": 3.0,
+          "quantity": 5
+        },
+        {
+          "part": "https://rupam-tinkers.github.io/lego-robotics-kg/data/45678-1#part_39793",
+          "type": "https://rupam-tinkers.github.io/lego-robotics-kg/ontology#AngularBeam",
+          "typeLabel": "Angular Beam",
+          "partName": "Technic Connector Beam 3 x 3",
+          "ldrawId": "39793",
+          "lengthStuds": 3.0,
+          "quantity": 14
+        },
+        {
+          "part": "https://rupam-tinkers.github.io/lego-robotics-kg/data/45678-1#part_32062",
+          "type": "https://rupam-tinkers.github.io/lego-robotics-kg/ontology#Axle",
+          "typeLabel": "Axle",
+          "partName": "Technic Axle 2 Notched",
+          "ldrawId": "32062",
+          "lengthStuds": 2.0,
+          "quantity": 12
+        },
+        {
+          "part": "https://rupam-tinkers.github.io/lego-robotics-kg/data/45678-1#part_60483",
+          "type": "https://rupam-tinkers.github.io/lego-robotics-kg/ontology#StraightBeam",
+          "typeLabel": "Straight Beam",
+          "partName": "Technic Beam 1 x 2 Thick with Pin Hole and Axle Hole",
+          "ldrawId": "60483",
+          "lengthStuds": 2.0,
+          "quantity": 4
+        },
+        {
+          "part": "https://rupam-tinkers.github.io/lego-robotics-kg/data/45678-1#part_39369",
+          "type": "https://rupam-tinkers.github.io/lego-robotics-kg/ontology#Frame",
+          "typeLabel": "Frame",
+          "partName": "Technic Base Frame 11 x 19",
+          "ldrawId": "39369",
+          "lengthStuds": null,
+          "quantity": 2
+        },
+        {
+          "part": "https://rupam-tinkers.github.io/lego-robotics-kg/data/45678-1#part_14720",
+          "type": "https://rupam-tinkers.github.io/lego-robotics-kg/ontology#Frame",
+          "typeLabel": "Frame",
+          "partName": "Technic Beam 3 x 5 Thick [90° Offset Centre Beam Holes]",
+          "ldrawId": "14720",
+          "lengthStuds": null,
+          "quantity": 4
+        },
+        {
+          "part": "https://rupam-tinkers.github.io/lego-robotics-kg/data/45678-1#part_39790",
+          "type": "https://rupam-tinkers.github.io/lego-robotics-kg/ontology#Frame",
+          "typeLabel": "Frame",
+          "partName": "Technic Beam Frame 11 x 15",
+          "ldrawId": "39790",
+          "lengthStuds": null,
+          "quantity": 2
+        },
+        {
+          "part": "https://rupam-tinkers.github.io/lego-robotics-kg/data/45678-1#part_64179",
+          "type": "https://rupam-tinkers.github.io/lego-robotics-kg/ontology#Frame",
+          "typeLabel": "Frame",
+          "partName": "Technic Beam Frame 5 x 7 with 3 x 5 Opening Thick",
+          "ldrawId": "64179",
+          "lengthStuds": null,
+          "quantity": 2
+        },
+        {
+          "part": "https://rupam-tinkers.github.io/lego-robotics-kg/data/45678-1#part_39794",
+          "type": "https://rupam-tinkers.github.io/lego-robotics-kg/ontology#Frame",
+          "typeLabel": "Frame",
+          "partName": "Technic Beam Frame 7 x 11",
+          "ldrawId": "39794",
+          "lengthStuds": null,
+          "quantity": 2
+        },
+        {
+          "part": "https://rupam-tinkers.github.io/lego-robotics-kg/data/45678-1#part_15458",
+          "type": "https://rupam-tinkers.github.io/lego-robotics-kg/ontology#StructuralElement",
+          "typeLabel": "Structural Element",
+          "partName": "Technic Panel 3 x 11 x 1",
+          "ldrawId": "15458",
+          "lengthStuds": null,
+          "quantity": 2
+        },
+        {
+          "part": "https://rupam-tinkers.github.io/lego-robotics-kg/data/45678-1#part_11954",
+          "type": "https://rupam-tinkers.github.io/lego-robotics-kg/ontology#StructuralElement",
+          "typeLabel": "Structural Element",
+          "partName": "Technic Panel Curved 11 x 3 with 10 Pin Holes Through Panel Surface",
+          "ldrawId": "11954",
+          "lengthStuds": null,
+          "quantity": 2
+        },
+        {
+          "part": "https://rupam-tinkers.github.io/lego-robotics-kg/data/45678-1#part_3738",
+          "type": "https://rupam-tinkers.github.io/lego-robotics-kg/ontology#StructuralElement",
+          "typeLabel": "Structural Element",
+          "partName": "Technic Plate 2 x 8 [7 Holes]",
+          "ldrawId": "3738",
+          "lengthStuds": null,
+          "quantity": 4
+        }
+      ]
+    }
+  }
+}

@@ -1,0 +1,27 @@
+# Competency query 2: the electronics in the kit (hub, motors, sensors).
+# One row per part; the port types it exposes are folded into ?portTypes.
+# Class membership follows rdfs:subClassOf from the ontology, so new
+# Actuator/Sensor subclasses are picked up automatically.
+PREFIX lr:   <https://rupam-tinkers.github.io/lego-robotics-kg/ontology#>
+PREFIX rdf:  <http://www.w3.org/1999/02/22-rdf-syntax-ns#>
+PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>
+
+SELECT ?part ?type ?typeLabel ?partName ?ldrawId ?quantity ?portCount
+       (GROUP_CONCAT(DISTINCT ?portLabel; SEPARATOR=", ") AS ?portTypes)
+WHERE {
+  VALUES ?family { lr:Hub lr:Actuator lr:Sensor }
+
+  ?type rdfs:subClassOf+ ?family ;
+        rdfs:label ?typeLabel .
+  ?part rdf:type ?type ;
+        lr:partName ?partName ;
+        lr:ldrawId ?ldrawId ;
+        lr:inKitQuantity ?quantity .
+  OPTIONAL { ?part lr:portCount ?portCount }
+  OPTIONAL {
+    ?part lr:hasPortType ?port .
+    ?port rdfs:label ?portLabel .
+  }
+}
+GROUP BY ?part ?type ?typeLabel ?partName ?ldrawId ?quantity ?portCount
+ORDER BY ?typeLabel ?partName
