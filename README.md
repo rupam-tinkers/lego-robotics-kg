@@ -24,6 +24,8 @@ lego-robotics-kg/
 │   └── *.rq                      # Competency SPARQL queries (gear ratios, beams, hub ports)
 ├── viz/
 │   └── kg_explorer.html          # Self-contained interactive PyVis Knowledge Graph explorer
+├── docs/
+│   └── physical_audit_v3.md      # What happened when the v3 rover was built with real bricks
 ├── examples/
 │   ├── generate_gearbox.py       # SPARQL-grounded generator for a 3:1 reduction gearbox
 │   └── 3to1_gearbox.ldr          # LDraw model with 0 STEP markers for BrickLink Studio
