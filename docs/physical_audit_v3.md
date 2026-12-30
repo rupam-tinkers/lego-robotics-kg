@@ -13,7 +13,7 @@ The 90-part rover [`competition_rover_v3.ldr`](https://github.com/rupam-tinkers/
 
 ## Findings
 
-Findings 1 to 3 come from the builder. Findings 4 and 5 come from comparing the photos with the 3D model afterwards. The builder has confirmed finding 4 and fixed it on the robot; finding 5 is not confirmed yet. Neither stopped the robot from working. The photos and video show the rover as first built, before the fix.
+Findings 1 to 3 come from the builder. Findings 4 and 5 come from comparing the photos with the 3D model afterwards. The builder has confirmed both. Finding 4 is fixed on the robot, so the frame is now level with the backs of the drive motors, as in the model. The hub is still turned around (finding 5). Neither stopped the robot from working. The photos and video show the rover as first built, before the fix.
 
 | # | Finding | Severity | Evidence | Proposed fix |
 |---|---|---|---|---|
@@ -21,7 +21,9 @@ Findings 1 to 3 come from the builder. Findings 4 and 5 come from comparing the 
 | 2 | It is unclear which connector to use and where. | Medium | Builder's report | Viewer: list the parts of each step, with pins and axles by color and length |
 | 3 | Some colors differ: for example, red sensor arms where the model has magenta. | Cosmetic | Photos [07][p07], [09][p09] | None needed. Color has no effect on the checks |
 | 4 | **Missed during the build, fixed since.** The frame and hub sat about 2 studs further back than in the model. The two black pins in the backs of the motors were inside the frame opening, not in its rear bar. In photo 13 the real frame shows three holes between the lift and the wheel, and the model shows two. The builder saw no effect on balance or function, so it was left as it was for the first iteration. | Low | Photos [04][p04], [13][p13] | Split step 6 in the `DriveBase_2Wheel` builder, or show the holes to line up |
-| 5 | The hub is turned around. Its center button is at the sensor end, and in the model it is at the lift end. | Low for the build, medium for code that uses the gyro | Photo [05][p05] | Mark the hub's direction in step 7. Ask for it when generating starter code |
+| 5 | The hub is turned around. On the real robot its center button is at the sensor end, and in the model it is at the lift end. Confirmed by the builder. | Low for the build, medium for code that uses the gyro | Photo [05][p05] | Mark the hub's direction in step 7. Ask for it when generating starter code |
+
+The viewer changes proposed for findings 1, 2 and 5 are live since [lego-robotics-ai PR 5](https://github.com/rupam-tinkers/lego-robotics-ai/pull/5).
 
 None of these findings needs a new SHACL rule. The parts, ports and pins of the design were right; what went wrong was how the steps were shown.
 
