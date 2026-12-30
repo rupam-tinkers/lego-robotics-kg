@@ -14,7 +14,7 @@ Rather than treating LEGO elements as purely decorative bricks, this repository 
 lego-robotics-kg/
 ├── ontology/
 │   ├── robotics_ontology.ttl     # OWL/RDFS schema for robotics hardware & candidate builds
-│   └── constraints.shacl.ttl     # 6 W3C SHACL-SPARQL physical & inventory validation shapes
+│   └── constraints.shacl.ttl     # 7 W3C SHACL-SPARQL physical & inventory validation shapes
 ├── data/
 │   ├── ev3_31313.ttl            # Generated RDF instance graph: 101 unique parts (601 pieces)
 │   ├── raw/                      # Unmodified Rebrickable CSV exports (gitignored / user-supplied)
@@ -31,6 +31,7 @@ lego-robotics-kg/
 │   ├── generate_gearbox.py       # SPARQL-grounded generator for a 3:1 reduction gearbox
 │   └── 3to1_gearbox.ldr          # LDraw model with 0 STEP markers for BrickLink Studio
 ├── tests/
+│   ├── test_hub_rules.py         # Hub ports, plugs and unlimited mode across kits
 │   ├── test_kits.py              # Every kit file against the ontology, hub ports and piece counts
 │   └── test_shacl_constraints.py # pytest + pySHACL positive and negative validation suite
 └── CLAUDE.md                     # Agent workspace conventions and schema guardrails
@@ -58,6 +59,7 @@ The OWL/RDFS ontology separates **physical kit inventory** from **candidate robo
 * `:ldrawId` (`xsd:string`) — Canonical LDraw part filename (e.g., `32270.dat`)
 * `:inKitQuantity` (`xsd:integer`) — Available part count inside its kit (`:inKit`)
 * `:connectorFamily` (`xsd:string`) — Constrained to `"Stud"`, `"Pin"`, `"Axle"`, `"Hinge"`, or `"Ball"`
+* `:inventoryMode` (`xsd:string`) — `"limited"` (the default) or `"unlimited"`, set on a design by the tool that validates it
 * `:hasToothCount` (`xsd:integer`) — Gear tooth count used for ratio and center-distance calculations
 * `:hasLengthStuds` (`xsd:decimal`) — Nominal span of structural links in studs
 * `:hasPortType` (`xsd:string`) — Electrical/mechanical interface type (e.g., `"LPF2"`)
@@ -70,22 +72,23 @@ The OWL/RDFS ontology separates **physical kit inventory** from **candidate robo
 | EV3 Brick | A to D | motors only | `:RJ12` |
 | EV3 Brick | 1 to 4 | sensors only | `:RJ12` |
 
-A motor or sensor works on a hub only if both use the same protocol, so EV3 and SPIKE electronics cannot be mixed.
-
-**Not checked yet:** the validation shapes below still assume the 6 ports of the SPIKE Prime hub and do not compare protocols. They are not ready for EV3 designs.
+A motor or sensor works on a hub only if both use the same protocol, so an EV3 motor needs an EV3 Brick and a SPIKE motor needs a SPIKE hub. A robot may carry both hubs. Beams, pins, axles and gears of the two sets can be mixed freely.
 
 ---
 
 ## SHACL Validation Shapes (`ontology/constraints.shacl.ttl`)
 
-`ontology/constraints.shacl.ttl` defines 6 deterministic `sh:NodeShape` rules targeting `:RobotDesign` graphs (validated via `pyshacl` with `advanced=True`):
+`ontology/constraints.shacl.ttl` defines 7 deterministic `sh:NodeShape` rules targeting `:RobotDesign` graphs (validated via `pyshacl` with `advanced=True`):
 
-1. **`InventoryCapShape`** — Sums `:usedQuantity` per `:usesPart` and rejects designs exceeding `:inKitQuantity` or referencing parts outside the kit.
-2. **`HubPortBudgetShape`** — Ensures total `:Motor` + `:Sensor` usages do not exceed the SPIKE Prime Large Hub's 6 LPF2 ports.
-3. **`ConnectorCompatibilityShape`** — Verifies `:connectorFamily` matches `:targetSocketFamily` on every `:PortConnection` (e.g., blocking a friction pin from an axle-only socket).
-4. **`GearMeshDistanceShape`** — Checks that meshing spur gears satisfy `((T_driver + T_driven) / 16.0) * 20.0` LDU center-to-center spacing within `0.1` LDU.
-5. **`MotorDualAnchorShape`** — Requires every `:Motor` usage to declare a `:MotorMount` with `:anchorCount >= 2` so motor torque does not twist a single-pin joint free.
-6. **`SymmetricDriveWheelShape`** — Enforces matching `:wheelPart` URIs and `:effectiveGearRatio` values across `"left"` and `"right"` `:DriveWheel` entries.
+1. **`InventoryCapShape`** — Sums `:usedQuantity` per `:usesPart` and rejects designs exceeding `:inKitQuantity` or referencing parts outside the kits. With `:inventoryMode "unlimited"` the quantities are not limited, but unknown parts are still rejected.
+2. **`HubPortBudgetShape`** — Ensures the `:Motor` and `:Sensor` usages fit the ports of the hub in the design, read from its `:HubProfile`: 6 devices of any kind on SPIKE Prime, 4 motors and 4 sensors on EV3. A design without a hub is checked against the hubs of the loaded kits.
+3. **`ProtocolCompatibilityShape`** — Requires a hub with the same plug for every motor and sensor (e.g., blocking an EV3 motor on a SPIKE hub).
+4. **`ConnectorCompatibilityShape`** — Verifies `:connectorFamily` matches `:targetSocketFamily` on every `:PortConnection` (e.g., blocking a friction pin from an axle-only socket).
+5. **`GearMeshDistanceShape`** — Checks that meshing spur gears satisfy `((T_driver + T_driven) / 16.0) * 20.0` LDU center-to-center spacing within `0.1` LDU.
+6. **`MotorDualAnchorShape`** — Requires every `:Motor` usage to declare a `:MotorMount` with `:anchorCount >= 2` so motor torque does not twist a single-pin joint free.
+7. **`SymmetricDriveWheelShape`** — Enforces matching `:wheelPart` URIs and `:effectiveGearRatio` values across `"left"` and `"right"` `:DriveWheel` entries.
+
+To validate a design, load the ontology, the `data/*.ttl` file of each kit the builder has, and the design into one graph.
 
 ---
 

@@ -54,6 +54,19 @@ NEGATIVE_FIXTURES = {
            }""",
         "Design uses 7 motors and sensors",
     ),
+    "ProtocolCompatibilityShape": (
+        # A sensor with an EV3 plug: a test-only part, so InventoryCapShape stays quiet.
+        """INSERT DATA {
+             rover:rj12Sensor a lr:TouchSensor ;
+                 lr:partName "Test-only RJ12 touch sensor" ;
+                 lr:hasPortType lr:RJ12Port ;
+                 lr:inKitQuantity 1 .
+             rover:rj12Usage a lr:PartUsage ;
+                 lr:usesPart rover:rj12Sensor ; lr:usedQuantity 1 .
+             rover:design lr:hasPartUsage rover:rj12Usage .
+           }""",
+        "has an RJ12 plug, but no hub in the design has RJ12 ports",
+    ),
     "ConnectorCompatibilityShape": (
         # A pin pushed into the 12T gear's axle hole.
         """DELETE { rover:motorAxleToDriver lr:connectorFamily ?f }
@@ -127,7 +140,7 @@ def run_shacl(onto: Graph, kit: Graph, shapes: Graph, design: Graph) -> tuple[bo
 
 # --- shapes graph -----------------------------------------------------------------
 
-def test_shapes_graph_declares_six_design_shapes(shapes):
+def test_shapes_graph_declares_the_design_shapes(shapes):
     node_shapes = set(shapes.subjects(RDF.type, SH.NodeShape))
     assert node_shapes == {LRSH[name] for name in NEGATIVE_FIXTURES}
     for shape in node_shapes:

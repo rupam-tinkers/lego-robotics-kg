@@ -1,0 +1,42 @@
+@prefix lr:     <https://rupam-tinkers.github.io/lego-robotics-kg/ontology#> .
+@prefix lrdata: <https://rupam-tinkers.github.io/lego-robotics-kg/data/31313-1#> .
+@prefix rover:  <https://rupam-tinkers.github.io/lego-robotics-kg/designs/ev3-rover#> .
+@prefix rdfs:   <http://www.w3.org/2000/01/rdf-schema#> .
+
+# A two-motor EV3 rover that follows every design rule: the wheels sit directly on
+# the axles of the large motors. A rules fixture only; nobody has built this robot.
+
+rover:design a lr:RobotDesign ;
+    rdfs:label "EV3 direct-drive rover" ;
+    lr:hasPartUsage rover:hub , rover:leftMotor , rover:rightMotor , rover:colorSensor ,
+                    rover:touchSensor , rover:infraredSensor , rover:wheels , rover:tyres ,
+                    rover:frame , rover:beams , rover:axles , rover:pins ;
+    lr:hasConnection rover:leftMotorPins , rover:rightMotorPins , rover:axleToWheel ;
+    lr:hasMotorMount rover:leftMount , rover:rightMount ;
+    lr:hasDriveWheel rover:leftWheel , rover:rightWheel .
+
+rover:hub            a lr:PartUsage ; lr:usesPart lrdata:part_95646c01 ; lr:usedQuantity 1 .
+rover:leftMotor      a lr:PartUsage ; lr:usesPart lrdata:part_95658 ; lr:usedQuantity 1 .
+rover:rightMotor     a lr:PartUsage ; lr:usesPart lrdata:part_95658 ; lr:usedQuantity 1 .
+rover:colorSensor    a lr:PartUsage ; lr:usesPart lrdata:part_95650 ; lr:usedQuantity 1 .
+rover:touchSensor    a lr:PartUsage ; lr:usesPart lrdata:part_95648 ; lr:usedQuantity 1 .
+rover:infraredSensor a lr:PartUsage ; lr:usesPart lrdata:part_95654 ; lr:usedQuantity 1 .
+rover:wheels         a lr:PartUsage ; lr:usesPart lrdata:part_56145 ; lr:usedQuantity 2 .
+rover:tyres          a lr:PartUsage ; lr:usesPart lrdata:part_44309 ; lr:usedQuantity 2 .
+rover:frame          a lr:PartUsage ; lr:usesPart lrdata:part_64178 ; lr:usedQuantity 1 .
+rover:beams          a lr:PartUsage ; lr:usesPart lrdata:part_32525 ; lr:usedQuantity 2 .
+rover:axles          a lr:PartUsage ; lr:usesPart lrdata:part_3706 ; lr:usedQuantity 2 .
+rover:pins           a lr:PartUsage ; lr:usesPart lrdata:part_2780 ; lr:usedQuantity 16 .
+
+rover:leftMotorPins a lr:PortConnection ; lr:fromUsage rover:pins ; lr:toUsage rover:leftMotor ;
+    lr:connectorFamily "Pin" ; lr:targetSocketFamily "Pin" .
+rover:rightMotorPins a lr:PortConnection ; lr:fromUsage rover:pins ; lr:toUsage rover:rightMotor ;
+    lr:connectorFamily "Pin" ; lr:targetSocketFamily "Pin" .
+rover:axleToWheel a lr:PortConnection ; lr:fromUsage rover:axles ; lr:toUsage rover:wheels ;
+    lr:connectorFamily "Axle" ; lr:targetSocketFamily "Axle" .
+
+rover:leftMount  a lr:MotorMount ; lr:motorUsage rover:leftMotor ;  lr:anchorCount 2 .
+rover:rightMount a lr:MotorMount ; lr:motorUsage rover:rightMotor ; lr:anchorCount 2 .
+
+rover:leftWheel  a lr:DriveWheel ; lr:side "left" ;  lr:wheelPart lrdata:part_56145 ; lr:effectiveGearRatio 1.0 .
+rover:rightWheel a lr:DriveWheel ; lr:side "right" ; lr:wheelPart lrdata:part_56145 ; lr:effectiveGearRatio 1.0 .

@@ -12,7 +12,7 @@
     a owl:Ontology ;
     rdfs:label "LEGO Robotics Ontology"@en ;
     rdfs:comment "Robotics-first OWL 2 / RDFS vocabulary for LEGO robotics sets (SPIKE Prime 45678-1, MINDSTORMS EV3 31313-1): Technic parts modelled as modular robot hardware (controller, actuators, sensors, transmission, kinematic links, joint connectors), with port and connector-family interfaces and candidate robot designs for SHACL validation."@en ;
-    owl:versionInfo "0.4.0" .
+    owl:versionInfo "0.5.0" .
 
 #################################################################
 #   Part hierarchy (robotics roles)
@@ -612,6 +612,16 @@ lr:usedQuantity
     rdfs:comment "The number of copies of the referenced part required by a part usage."@en ;
     rdfs:domain lr:PartUsage ;
     rdfs:range xsd:integer .
+
+lr:inventoryMode
+    a owl:DatatypeProperty , owl:FunctionalProperty ;
+    rdfs:label "inventory mode"@en ;
+    rdfs:comment "Whether a design is limited to the quantities in the kits (\"limited\", also when absent) or may use any quantity of their parts (\"unlimited\"). The builder's choice, not the designer's: tools set it, a candidate design must not."@en ;
+    rdfs:domain lr:RobotDesign ;
+    rdfs:range [
+        a rdfs:Datatype ;
+        owl:oneOf ( "limited"^^xsd:string "unlimited"^^xsd:string )
+    ] .
 
 lr:hasConnection
     a owl:ObjectProperty ;
