@@ -4,13 +4,20 @@ Reads data/raw/*.csv (or *.csv.gz) and writes the kit's file in data/.
 
     uv run python etl/build_kg.py                  # SPIKE Prime, data/spike_prime_45678.ttl
     uv run python etl/build_kg.py --kit 31313-1    # MINDSTORMS EV3, data/ev3_31313.ttl
+    uv run python etl/build_kg.py --kit 45544-1 --download    # any other set, data/set_45544_1.ttl
+
+--download fetches the CSVs that are not in data/raw/ yet from rebrickable.com.
 """
 
 import argparse
 import csv
 import gzip
 import io
+import os
 import re
+import sys
+import urllib.error
+import urllib.request
 from collections import Counter, defaultdict
 from dataclasses import dataclass, field
 from decimal import Decimal
@@ -21,6 +28,12 @@ from rdflib.namespace import OWL, RDF, RDFS, XSD
 
 ROOT = Path(__file__).resolve().parents[1]
 RAW_DIR = ROOT / "data" / "raw"
+DOWNLOADS = "https://cdn.rebrickable.com/media/downloads"
+RAW_FILES = ("inventories", "inventory_parts", "parts", "colors", "part_mappings", "color_mappings")
+# Optional folders, to warn about electronics that cannot be drawn or checked for collisions.
+LDRAW_PARTS = Path(os.environ.get("LDRAW_DIR", "~/.ldraw")).expanduser() / "parts"
+COLLIDERS = [Path(p).expanduser() / "cvx" for p in (
+    os.environ.get("BRICKNET_DATA"), "~/Library/Application Support/bricknet", "~/.local/share/bricknet") if p]
 
 LR = Namespace("https://rupam-tinkers.github.io/lego-robotics-kg/ontology#")
 ONTOLOGY_IRI = URIRef("https://rupam-tinkers.github.io/lego-robotics-kg/ontology")
@@ -51,6 +64,10 @@ KITS = {kit.set_num: kit for kit in (
 )}
 DEFAULT_KIT = KITS["45678-1"]
 
+
+class KitError(ValueError):
+    """The set cannot be built; the message says why."""
+
 SPARE_VALUES = {"True", "true", "t", "1"}
 LDRAW = "LD"
 
@@ -78,12 +95,22 @@ ELECTRONICS_CLASS = {
     "95650": LR.ColorSensor,
     "95648": LR.TouchSensor,
     "95654": LR.InfraredSensor,
+    "95652": LR.DistanceSensor,  # Ultrasonic
+    "99380": LR.Sensor,          # Gyro
+    "67718": LR.ControllerHub,   # Robot Inventor: the SPIKE Prime hub in another colour
+    "69730": LR.LargeMotor,      # The large angular motor in another colour
+    "68488": LR.Motor,           # Small angular
+    "22169": LR.Motor,           # Powered Up L
+    "22172": LR.Motor,           # Powered Up XL
+    "26913": LR.Motor,           # Powered Up medium linear
+    "26912": LR.ColorSensor,     # Powered Up color and distance
 }
-EV3_ELECTRONICS = {"95646c01", "95658", "99455", "95650", "95648", "95654"}
+EV3_ELECTRONICS = {"95646c01", "95658", "99455", "95650", "95648", "95654", "95652", "99380"}
 
 # Hub part number -> (profile in the ontology, number of ports).
 HUB_PROFILES = {
     "45601": (LR.SpikePrimeHubProfile, 6),
+    "67718": (LR.SpikePrimeHubProfile, 6),
     "95646c01": (LR.EV3BrickProfile, 8),
 }
 
@@ -164,7 +191,8 @@ def open_csv(raw_dir: Path, name: str) -> csv.DictReader:
 def latest_inventory_id(raw_dir: Path, set_num: str) -> tuple[str, int]:
     rows = [r for r in open_csv(raw_dir, "inventories") if r["set_num"] == set_num]
     if not rows:
-        raise ValueError(f"set {set_num} not found in inventories")
+        raise KitError(f"Rebrickable has no set {set_num}. Check the number on rebrickable.com, or if the "
+                       "set is new, delete the files in data/raw/ and run again with --download.")
     best = max(rows, key=lambda r: int(r["version"]))
     return best["id"], int(best["version"])
 
@@ -221,6 +249,11 @@ def fallback_ldraw_id(part_num: str) -> str:
     return ASSEMBLY_SUFFIX.sub("", PRINT_SUFFIX.sub("", part_num))
 
 
+def is_unknown_electronics(part: KitPart) -> bool:
+    return (part.cat_id == CAT_ELECTRONICS and part.part_num not in ELECTRONICS_CLASS
+            and not any(word in part.name for word in ("Cable", "Battery", "Remote")))
+
+
 def max_dimension(name: str) -> Decimal | None:
     m = DIMENSIONS.search(name)
     return max(Decimal(m.group(1)), Decimal(m.group(2))) if m else None
@@ -250,6 +283,10 @@ def _classify(part: KitPart) -> Features:
 
     if cat == CAT_ELECTRONICS and "Cable" in name:
         return Features(LR.CableAndClip)
+    if is_unknown_electronics(part):  # Its name gives the role, but not the plug.
+        for start, cls in (("Motor", LR.Motor), ("Sensor", LR.Sensor), ("Hub", LR.ControllerHub)):
+            if name.startswith(start):
+                return Features(cls)
     if "Wire Clip" in name:
         return Features(LR.CableAndClip, port_types={LR.AxleHole})
 
@@ -351,6 +388,8 @@ def part_iri(kit: Kit, part_num: str) -> URIRef:
 def build_graph(raw_dir: Path, kit: Kit = DEFAULT_KIT) -> tuple[Graph, dict]:
     inventory_id, version = latest_inventory_id(raw_dir, kit.set_num)
     parts = load_kit_parts(raw_dir, inventory_id)
+    if not parts:
+        raise KitError(f"Rebrickable lists no parts for {kit.set_num}. If it is a bundle, add the sets in it.")
     ldraw_ids = load_ldraw_part_ids(raw_dir, set(parts))
     color_names, color_codes = load_colors(raw_dir)
 
@@ -435,20 +474,84 @@ def build_graph(raw_dir: Path, kit: Kit = DEFAULT_KIT) -> tuple[Graph, dict]:
         "class_counts": Counter(c.fragment for c in classes.values()),
         "generic": sorted((p, parts[p].name) for p, c in classes.items() if c == LR.Part),
         "ldraw_fallbacks": sorted(ldraw_fallbacks),
+        "unknown_electronics": sorted((p.part_num, p.name, classes[p.part_num].fragment)
+                                      for p in parts.values() if is_unknown_electronics(p)),
+        "electronics": {p: str(g.value(part_iri(kit, p), LR.ldrawId)) for p in parts if p in ELECTRONICS_CLASS},
     }
     return g, stats
 
 
+def find_kit(set_num: str, raw_dir: Path) -> Kit:
+    """A built-in kit, or a new one named as in Rebrickable's sets.csv."""
+    number = set_num.strip()
+    if not re.fullmatch(r"[A-Za-z0-9.]+(-\d+)?", number):
+        raise KitError(f"{set_num!r} is not a set number. Use the number on the box, e.g. 45544.")
+    number = number if "-" in number else f"{number}-1"
+    if number in KITS:
+        return KITS[number]
+    name = None
+    try:
+        name = next((r["name"] for r in open_csv(raw_dir, "sets") if r["set_num"] == number), None)
+    except FileNotFoundError:
+        pass  # The name is only for reading; the number identifies the set.
+    return Kit(number, name or "set", f"set_{re.sub(r'[^A-Za-z0-9]', '_', number)}.ttl")
+
+
+def download(raw_dir: Path) -> None:
+    """Fetch the Rebrickable files that are missing. Files that are there are never replaced."""
+    raw_dir.mkdir(parents=True, exist_ok=True)
+    for name in (*RAW_FILES, "sets"):
+        target = raw_dir / f"{name}.csv.gz"
+        if target.exists() or (raw_dir / f"{name}.csv").exists():
+            continue
+        print(f"Downloading {target.name}")
+        partial = target.with_suffix(".part")
+        try:
+            with urllib.request.urlopen(f"{DOWNLOADS}/{target.name}", timeout=60) as response:
+                partial.write_bytes(response.read())
+        except (urllib.error.URLError, OSError) as exc:
+            raise KitError(f"Could not download {target.name}: {exc}. You can get it from "
+                           f"https://rebrickable.com/downloads/ and put it in {raw_dir}.") from None
+        partial.rename(target)
+
+
+def warnings(stats: dict) -> list[str]:
+    """What the design checks cannot do for this set."""
+    found = []
+    for part_num, name, role in stats["unknown_electronics"]:
+        effect = {"ControllerHub": "its ports are unknown, so designs with it have no port limit",
+                  "Motor": "its plug is unknown, so it is counted but not matched to a hub",
+                  "Sensor": "its plug is unknown, so it is counted but not matched to a hub",
+                  }.get(role, "it is not counted against the hub ports")
+        found.append(f"{part_num} {name}: {effect}.")
+    folder = next((c for c in COLLIDERS if c.is_dir()), None)
+    for part_num, ldraw_id in sorted(stats["electronics"].items()):
+        if LDRAW_PARTS.is_dir() and not (LDRAW_PARTS / f"{ldraw_id}.dat").exists():
+            found.append(f"{part_num}: no 3D model {ldraw_id}.dat in {LDRAW_PARTS}.")
+        # A motor or sensor with its cable has a collision shape for the body only.
+        bodies = (ldraw_id, re.sub(r"c\d+$", "", ldraw_id), re.sub(r"(p\d+)?c\d+$", "", ldraw_id))
+        if folder and not any((folder / f"{b}.cvx.obj").exists() for b in bodies):
+            found.append(f"{part_num}: no collision shape, so assembled robots with it cannot be checked fully.")
+    return found
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    parser.add_argument("--kit", choices=KITS, default=DEFAULT_KIT.set_num, help="set number (default: %(default)s)")
+    parser.add_argument("--kit", default=DEFAULT_KIT.set_num, help="any set number (default: %(default)s)")
+    parser.add_argument("--download", action="store_true", help="fetch missing Rebrickable files first")
     parser.add_argument("--raw-dir", type=Path, default=RAW_DIR)
     parser.add_argument("--out", type=Path, help="default: the kit's file in data/")
     args = parser.parse_args()
-    kit = KITS[args.kit]
+    try:
+        if args.download:
+            download(args.raw_dir)
+        kit = find_kit(args.kit, args.raw_dir)
+        g, stats = build_graph(args.raw_dir, kit)
+    except FileNotFoundError as exc:
+        sys.exit(f"{exc}. Run again with --download to fetch it from rebrickable.com.")
+    except KitError as exc:
+        sys.exit(str(exc))
     out = args.out or kit.path
-
-    g, stats = build_graph(args.raw_dir, kit)
     # rdflib's Turtle serializer orders subjects and predicates, so output is stable.
     out.write_text(g.serialize(format="turtle"), encoding="utf-8")
 
@@ -462,6 +565,10 @@ def main() -> None:
     print(f"  generic lr:Part ({len(stats['generic'])}):")
     for part_num, name in stats["generic"]:
         print(f"    {part_num:14} {name}")
+    if found := warnings(stats):
+        print("  WARNINGS")
+        for text in found:
+            print(f"    {text}")
 
 
 if __name__ == "__main__":
