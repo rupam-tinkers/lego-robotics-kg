@@ -18,7 +18,7 @@ lego-robotics-kg/
 ├── data/
 │   ├── ev3_31313.ttl            # Generated RDF instance graph: 101 unique parts (601 pieces)
 │   ├── raw/                      # Unmodified Rebrickable CSV exports (gitignored / user-supplied)
-│   └── spike_prime_45678.ttl     # Generated RDF instance graph (~120 unique SPIKE Prime parts)
+│   └── spike_prime_45678.ttl     # Generated RDF instance graph: 94 unique parts (524 pieces)
 ├── etl/
 │   └── build_kg.py               # Deterministic rdflib ETL transforming Rebrickable CSVs to Turtle
 ├── queries/
