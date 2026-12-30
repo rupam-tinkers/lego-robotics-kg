@@ -228,7 +228,7 @@ def build_network(g: Graph) -> Network:
     net.add_node(curie(LR.PortType), label="Port Type", shape="box", title=class_tooltip(g, LR.PortType),
                  color={"background": "#ffffff", "border": PORT_COLOR}, borderWidth=3,
                  font={"size": 14, "color": "#222222"})
-    for port in sorted(g.subjects(RDF.type, LR.PortType), key=str):
+    for port in sorted(set(g.objects(None, LR.hasPortType)), key=str):  # Only those this kit uses.
         net.add_node(curie(port), label=label_of(g, port), shape="diamond", size=18,
                      color=PORT_COLOR, title=tooltip([("About", str(g.value(port, RDFS.comment)))],
                                                      label_of(g, port), "port type"))

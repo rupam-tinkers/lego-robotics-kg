@@ -1,16 +1,16 @@
 # CLAUDE.md — lego-robotics-kg
 
 ## Repository Purpose
-Standalone W3C Semantic Web repository for **LEGO Education SPIKE Prime (45678-1)** robotics:
+Standalone W3C Semantic Web repository for LEGO robotics sets, **SPIKE Prime (45678-1)** and **MINDSTORMS EV3 (31313-1)**:
 - **OWL/RDFS Ontology** (`ontology/robotics_ontology.ttl`): Functional robotics semantics (torque transmission, ports, connectors, kinematics, and candidate robot designs).
-- **ETL & Instance Graph** (`etl/build_kg.py` -> `data/spike_prime_45678.ttl`): Kit-scoped RDF triples derived from Rebrickable CSVs.
+- **ETL & Instance Graph** (`etl/build_kg.py [--kit 31313-1]` -> `data/spike_prime_45678.ttl`, `data/ev3_31313.ttl`): Kit-scoped RDF triples derived from Rebrickable CSVs.
 - **Competency Queries & Visualization** (`queries/*.rq`, `viz/kg_explorer.html`): SPARQL queries and interactive PyVis graph export.
 - **SHACL Guardrails** (`ontology/constraints.shacl.ttl`): Deterministic physical and inventory constraints validated via `pyshacl`.
 
 ## Canonical Namespaces
 Always use these exact prefixes across all `.ttl`, `.rq`, and Python files:
 - `@prefix lr: <https://rupam-tinkers.github.io/lego-robotics-kg/ontology#> .`
-- `@prefix lrdata: <https://rupam-tinkers.github.io/lego-robotics-kg/data/45678-1#> .`
+- `@prefix lrdata: <https://rupam-tinkers.github.io/lego-robotics-kg/data/45678-1#> .` (SPIKE Prime; inside another kit's file `lrdata:` is that kit, e.g. `.../data/31313-1#`. Use a different prefix such as `ev3:` when one file refers to both.)
 - `@prefix lrsh: <https://rupam-tinkers.github.io/lego-robotics-kg/shapes#> .`
 - `@prefix owl: <http://www.w3.org/2002/07/owl#> .`
 - `@prefix rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#> .`
@@ -20,7 +20,7 @@ Always use these exact prefixes across all `.ttl`, `.rq`, and Python files:
 
 ## Directory Structure & Git Boundaries
 - `data/raw/` — Local Rebrickable CSVs (`inventories.csv`, `inventory_parts.csv`, `parts.csv`, `colors.csv`, `part_mappings.csv`, `color_mappings.csv`). **Never commit raw CSVs** (keep `data/raw/*.csv` and `data/raw/*.csv.gz` in `.gitignore`).
-- `data/spike_prime_45678.ttl` — Generated kit instance graph (**commit this file**).
+- `data/spike_prime_45678.ttl`, `data/ev3_31313.ttl` — Generated kit instance graphs (**commit these files**; never edit them by hand).
 - `ontology/` — Hand-curated OWL ontology and SHACL constraint shapes.
 - `etl/` — Deterministic Python scripts (`rdflib`) transforming `data/raw/` into `data/`.
 - `queries/` — Standalone `.rq` SPARQL 1.1 files.
@@ -47,7 +47,11 @@ Use `uv` for Python dependency and test execution (Python 3.11+):
 - Designs are `lr:RobotDesign` graphs built from `lr:PartUsage`, `lr:PortConnection`, `lr:GearMesh`, `lr:MotorMount`, and `lr:DriveWheel` (see `tests/fixtures/valid_spike_prime_rover.ttl`). Ontology changes must stay additive so existing kit triples and designs remain valid.
 
 ## Modeling Conventions
-- Model parts as **modular robotics hardware** (robotics-first schema, ontology v0.2.0). Top-level roles under `:Part`: `:ControllerHub`, `:Actuator` (`:Motor`), `:Sensor`, `:Transmission` (`:SpurGear`, `:BevelGear`, `:WormGear`, `:Rack`, `:WheelHub`), `:KinematicLink` (`:Beam`, `:Frame`, `:Panel`), `:JointConnector` (`:Pin`, `:Axle`, `:StudConnector`, `:Hinge`, `:BallJoint`), `:CableAndClip`. Finer mechanical classes nest beneath these (e.g. `:FrictionPin`/`:FrictionlessPin`/`:AxlePin` under `:Pin`, `:StraightBeam`/`:AngularBeam` under `:Beam`, `:LargeMotor`/`:MediumMotor` under `:Motor`).
+- One file and one namespace per kit. Every part links to its `:Kit` with `:inKit`. The same element in two kits is two parts with the same `:rebrickablePartNum`.
+- Ports of a hub live in the ontology, not in the kit data: `:HubProfile` -> `:PortGroup` with `:portLabel`, `:acceptsDevice` and `:groupPortType`. A device fits a hub only if their port types have the same `:portProtocol` (`:LPF2` or `:RJ12`).
+- New kit: add it to `KITS` in `etl/build_kg.py`, its electronics to `ELECTRONICS_CLASS`, its hub to `HUB_PROFILES`, and a row to `KITS` in `tests/test_kits.py`.
+- `ontology/constraints.shacl.ttl` still assumes the 6-port SPIKE Prime hub and does not compare protocols, so do not use it to approve EV3 designs yet.
+- Model parts as **modular robotics hardware** (robotics-first schema, ontology v0.4.0). Top-level roles under `:Part`: `:ControllerHub`, `:Actuator` (`:Motor`), `:Sensor`, `:Transmission` (`:SpurGear`, `:BevelGear`, `:WormGear`, `:Rack`, `:WheelHub`), `:KinematicLink` (`:Beam`, `:Frame`, `:Panel`), `:JointConnector` (`:Pin`, `:Axle`, `:StudConnector`, `:Hinge`, `:BallJoint`), `:CableAndClip`. Finer mechanical classes nest beneath these (e.g. `:FrictionPin`/`:FrictionlessPin`/`:AxlePin` under `:Pin`, `:StraightBeam`/`:AngularBeam` under `:Beam`, `:LargeMotor`/`:MediumMotor` under `:Motor`).
 - Every `:JointConnector` instance carries one or more `:connectorFamily` values from BrickNet's five canonical families: `"Stud"`, `"Pin"`, `"Axle"`, `"Hinge"`, `"Ball"`.
 - `:hasLengthStuds` is set on every `:KinematicLink` (longest dimension) and on axles, racks and pins where the name gives a length; its domain stays `:Part` so axle/rack lengths are valid.
 - Every OWL class and property must include `rdfs:label` and `rdfs:comment`.

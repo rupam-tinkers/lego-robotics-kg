@@ -1,8 +1,9 @@
-"""Build the SPIKE Prime (45678-1) kit instance graph from Rebrickable CSVs.
+"""Build the instance graph of a LEGO kit from Rebrickable CSVs.
 
-Reads data/raw/*.csv (or *.csv.gz) and writes data/spike_prime_45678.ttl.
+Reads data/raw/*.csv (or *.csv.gz) and writes the kit's file in data/.
 
-    uv run python etl/build_kg.py
+    uv run python etl/build_kg.py                  # SPIKE Prime, data/spike_prime_45678.ttl
+    uv run python etl/build_kg.py --kit 31313-1    # MINDSTORMS EV3, data/ev3_31313.ttl
 """
 
 import argparse
@@ -20,14 +21,36 @@ from rdflib.namespace import OWL, RDF, RDFS, XSD
 
 ROOT = Path(__file__).resolve().parents[1]
 RAW_DIR = ROOT / "data" / "raw"
-OUT_PATH = ROOT / "data" / "spike_prime_45678.ttl"
 
 LR = Namespace("https://rupam-tinkers.github.io/lego-robotics-kg/ontology#")
-LRDATA = Namespace("https://rupam-tinkers.github.io/lego-robotics-kg/data/45678-1#")
 ONTOLOGY_IRI = URIRef("https://rupam-tinkers.github.io/lego-robotics-kg/ontology")
-DATA_IRI = URIRef("https://rupam-tinkers.github.io/lego-robotics-kg/data/45678-1")
 
-SET_NUM = "45678-1"
+
+@dataclass(frozen=True)
+class Kit:
+    set_num: str
+    name: str
+    file_name: str
+
+    @property
+    def iri(self) -> URIRef:
+        return URIRef(f"https://rupam-tinkers.github.io/lego-robotics-kg/data/{self.set_num}")
+
+    @property
+    def namespace(self) -> Namespace:
+        return Namespace(f"{self.iri}#")
+
+    @property
+    def path(self) -> Path:
+        return ROOT / "data" / self.file_name
+
+
+KITS = {kit.set_num: kit for kit in (
+    Kit("45678-1", "SPIKE Prime", "spike_prime_45678.ttl"),
+    Kit("31313-1", "MINDSTORMS EV3", "ev3_31313.ttl"),
+)}
+DEFAULT_KIT = KITS["45678-1"]
+
 SPARE_VALUES = {"True", "true", "t", "1"}
 LDRAW = "LD"
 
@@ -49,6 +72,26 @@ ELECTRONICS_CLASS = {
     "37308": LR.ColorSensor,
     "37316": LR.DistanceSensor,
     "37312": LR.ForceSensor,
+    "95646c01": LR.ControllerHub,
+    "95658": LR.LargeMotor,
+    "99455": LR.MediumMotor,
+    "95650": LR.ColorSensor,
+    "95648": LR.TouchSensor,
+    "95654": LR.InfraredSensor,
+}
+EV3_ELECTRONICS = {"95646c01", "95658", "99455", "95650", "95648", "95654"}
+
+# Hub part number -> (profile in the ontology, number of ports).
+HUB_PROFILES = {
+    "45601": (LR.SpikePrimeHubProfile, 6),
+    "95646c01": (LR.EV3BrickProfile, 8),
+}
+
+# Panels whose name gives no size: longest dimension in studs, measured on the LDraw model.
+PANEL_LENGTH = {
+    "61070": Decimal("5.6"), "61071": Decimal("5.6"),  # Mudguards
+    "64683": Decimal(7), "64391": Decimal(7),          # Fairings 3 and 4
+    "64681": Decimal(11), "64393": Decimal(11),        # Fairings 5 and 6
 }
 
 # Rebrickable part_cat_id values used for classification.
@@ -65,16 +108,14 @@ CAT_FRAMES = "55"
 # System bricks, plates, tiles, slopes, wedges and specials that couple via studs.
 CAT_STUDDED = {"3", "5", "6", "9", "14", "15", "20", "21", "37", "47", "67"}
 
-HUB_LPF2_PORTS = 6
-
 # Joint connectors that are inserted into pin holes / axle holes.
 PIN_INSERTS = {LR.FrictionPin, LR.FrictionlessPin, LR.AxlePin, LR.BallJoint}
 AXLE_INSERTS = {LR.Axle, LR.AxlePin}
 
 DIMENSIONS = re.compile(r"(\d+(?:\.\d+)?) x (\d+(?:\.\d+)?)")
-AXLE_LENGTH = re.compile(r"\bAxle (\d+)\b")
+AXLE_LENGTH = re.compile(r"\bAxle (\d+(?:\.\d+)?)\b")
 TOOTH_COUNT = re.compile(r"\bGear (\d+) Tooth\b")
-STRAIGHT_BEAM = re.compile(r"\bBeam 1 x (\d+) Thick\b")
+STRAIGHT_BEAM = re.compile(r"\bBeam 1 x (\d+) (?:Thick|Thin)\b")
 MODULE_LENGTH = re.compile(r"\b(\d+)L\b")  # e.g. "Axle Pin 3L", "Perpendicular 3L"
 PRINT_SUFFIX = re.compile(r"(pr|pat|pb)\d+$")
 ASSEMBLY_SUFFIX = re.compile(r"c\d+$")
@@ -103,6 +144,7 @@ class Features:
     tooth_count: int | None = None
     length_studs: Decimal | None = None
     port_count: int | None = None
+    hub_profile: URIRef | None = None
     port_types: set[URIRef] = field(default_factory=set)
     families: set[str] = field(default_factory=set)  # lr:connectorFamily values
 
@@ -119,10 +161,10 @@ def open_csv(raw_dir: Path, name: str) -> csv.DictReader:
     return csv.DictReader(stream)
 
 
-def latest_inventory_id(raw_dir: Path) -> tuple[str, int]:
-    rows = [r for r in open_csv(raw_dir, "inventories") if r["set_num"] == SET_NUM]
+def latest_inventory_id(raw_dir: Path, set_num: str) -> tuple[str, int]:
+    rows = [r for r in open_csv(raw_dir, "inventories") if r["set_num"] == set_num]
     if not rows:
-        raise ValueError(f"set {SET_NUM} not found in inventories")
+        raise ValueError(f"set {set_num} not found in inventories")
     best = max(rows, key=lambda r: int(r["version"]))
     return best["id"], int(best["version"])
 
@@ -198,9 +240,10 @@ def _classify(part: KitPart) -> Features:
     # --- Controller, actuators, sensors, cables
     if part.part_num in ELECTRONICS_CLASS:
         cls = ELECTRONICS_CLASS[part.part_num]
-        f = Features(cls, port_types={LR.LPF2Port, LR.PinHole})
+        port = LR.RJ12Port if part.part_num in EV3_ELECTRONICS else LR.LPF2Port
+        f = Features(cls, port_types={port, LR.PinHole})
         if cls == LR.ControllerHub:
-            f.port_count = HUB_LPF2_PORTS
+            f.hub_profile, f.port_count = HUB_PROFILES[part.part_num]
         elif cls in (LR.LargeMotor, LR.MediumMotor):
             f.port_types.add(LR.AxleHole)  # output shaft
         return f
@@ -221,10 +264,12 @@ def _classify(part: KitPart) -> Features:
             return Features(
                 LR.Rack, length_studs=max_dimension(name), port_types={LR.PinHole, LR.AxleHole}
             )
+        if "Worm Gear" in name:  # single start, but the name gives no tooth count
+            return Features(LR.WormGear, tooth_count=1, port_types={LR.AxleHole})
         return Features(LR.Transmission, port_types={LR.AxleHole})
     if cat == CAT_WHEELS_TYRES:
-        if name.startswith(("Tyre", "Technic Wedge Belt Wheel Tire")):
-            return Features(LR.Transmission)  # tyre without its hub
+        if name.startswith(("Tyre", "Technic Wedge Belt Wheel Tire", "Technic Tread")):
+            return Features(LR.Transmission)  # tyre or tread without its hub
         return Features(LR.WheelHub, port_types={LR.AxleHole})
     if "Rubber Belt" in name:
         return Features(LR.Transmission)
@@ -287,7 +332,8 @@ def _classify(part: KitPart) -> Features:
             port_types=ports,
         )
     if cat == CAT_PANELS:
-        return Features(LR.Panel, length_studs=max_dimension(name), port_types={LR.PinHole})
+        length = PANEL_LENGTH.get(part.part_num) or max_dimension(name)
+        return Features(LR.Panel, length_studs=length, port_types={LR.PinHole})
 
     # --- Everything else (System bodywork, storage, battery, ...)
     f = Features(LR.Part)
@@ -298,35 +344,40 @@ def _classify(part: KitPart) -> Features:
     return f
 
 
-def part_iri(part_num: str) -> URIRef:
-    return LRDATA[f"part_{re.sub(r'[^A-Za-z0-9_]', '_', part_num)}"]
+def part_iri(kit: Kit, part_num: str) -> URIRef:
+    return kit.namespace[f"part_{re.sub(r'[^A-Za-z0-9_]', '_', part_num)}"]
 
 
-def build_graph(raw_dir: Path) -> tuple[Graph, dict]:
-    inventory_id, version = latest_inventory_id(raw_dir)
+def build_graph(raw_dir: Path, kit: Kit = DEFAULT_KIT) -> tuple[Graph, dict]:
+    inventory_id, version = latest_inventory_id(raw_dir, kit.set_num)
     parts = load_kit_parts(raw_dir, inventory_id)
     ldraw_ids = load_ldraw_part_ids(raw_dir, set(parts))
     color_names, color_codes = load_colors(raw_dir)
 
     g = Graph()
     g.bind("lr", LR)
-    g.bind("lrdata", LRDATA)
+    g.bind("lrdata", kit.namespace)
     g.bind("owl", OWL)
     g.bind("xsd", XSD)
 
-    g.add((DATA_IRI, RDF.type, OWL.Ontology))
-    g.add((DATA_IRI, OWL.imports, ONTOLOGY_IRI))
-    g.add((DATA_IRI, RDFS.label, Literal("LEGO SPIKE Prime 45678-1 kit graph", lang="en")))
-    g.add((DATA_IRI, RDFS.comment, Literal(
+    g.add((kit.iri, RDF.type, OWL.Ontology))
+    g.add((kit.iri, OWL.imports, ONTOLOGY_IRI))
+    g.add((kit.iri, RDFS.label, Literal(f"LEGO {kit.name} {kit.set_num} kit graph", lang="en")))
+    g.add((kit.iri, RDFS.comment, Literal(
         f"Generated by etl/build_kg.py from Rebrickable inventory {inventory_id} "
-        f"(set {SET_NUM}, version {version}), spare parts excluded.",
+        f"(set {kit.set_num}, version {version}), spare parts excluded.",
         lang="en",
     )))
+
+    kit_node = kit.namespace.kit
+    g.add((kit_node, RDF.type, LR.Kit))
+    g.add((kit_node, RDFS.label, Literal(f"LEGO {kit.name} {kit.set_num}", lang="en")))
+    g.add((kit_node, LR.setNumber, Literal(kit.set_num, datatype=XSD.string)))
 
     classes: dict[str, URIRef] = {}
     ldraw_fallbacks = []
     for part in parts.values():
-        s = part_iri(part.part_num)
+        s = part_iri(kit, part.part_num)
         f = classify(part)
         classes[part.part_num] = f.rdf_class
 
@@ -343,6 +394,7 @@ def build_graph(raw_dir: Path) -> tuple[Graph, dict]:
         g.add((s, LR.partName, Literal(part.name, datatype=XSD.string)))
         g.add((s, LR.ldrawId, Literal(ldraw.removesuffix(".dat"), datatype=XSD.string)))
         g.add((s, LR.inKitQuantity, Literal(part.quantity, datatype=XSD.integer)))
+        g.add((s, LR.inKit, kit_node))
         g.add((s, LR.colorName, Literal(color_names[primary], datatype=XSD.string)))
         if primary in color_codes:
             g.add((s, LR.ldrawColorCode, Literal(color_codes[primary], datatype=XSD.integer)))
@@ -361,6 +413,8 @@ def build_graph(raw_dir: Path) -> tuple[Graph, dict]:
             g.add((s, LR.hasLengthStuds, Literal(f.length_studs, datatype=XSD.decimal)))
         if f.port_count is not None:
             g.add((s, LR.portCount, Literal(f.port_count, datatype=XSD.integer)))
+        if f.hub_profile is not None:
+            g.add((s, LR.hasHubProfile, f.hub_profile))
         for port in f.port_types:
             g.add((s, LR.hasPortType, port))
 
@@ -387,16 +441,19 @@ def build_graph(raw_dir: Path) -> tuple[Graph, dict]:
 
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    parser.add_argument("--kit", choices=KITS, default=DEFAULT_KIT.set_num, help="set number (default: %(default)s)")
     parser.add_argument("--raw-dir", type=Path, default=RAW_DIR)
-    parser.add_argument("--out", type=Path, default=OUT_PATH)
+    parser.add_argument("--out", type=Path, help="default: the kit's file in data/")
     args = parser.parse_args()
+    kit = KITS[args.kit]
+    out = args.out or kit.path
 
-    g, stats = build_graph(args.raw_dir)
+    g, stats = build_graph(args.raw_dir, kit)
     # rdflib's Turtle serializer orders subjects and predicates, so output is stable.
-    args.out.write_text(g.serialize(format="turtle"), encoding="utf-8")
+    out.write_text(g.serialize(format="turtle"), encoding="utf-8")
 
-    print(f"Wrote {args.out.relative_to(ROOT) if args.out.is_relative_to(ROOT) else args.out}")
-    print(f"  inventory     {stats['inventory_id']} (set {SET_NUM} v{stats['version']})")
+    print(f"Wrote {out.relative_to(ROOT) if out.is_relative_to(ROOT) else out}")
+    print(f"  inventory     {stats['inventory_id']} (set {kit.set_num} v{stats['version']})")
     print(f"  triples       {stats['triples']}")
     print(f"  unique parts  {stats['unique_parts']}")
     print(f"  total pieces  {stats['pieces']}")

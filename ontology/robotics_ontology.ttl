@@ -11,8 +11,8 @@
 <https://rupam-tinkers.github.io/lego-robotics-kg/ontology>
     a owl:Ontology ;
     rdfs:label "LEGO Robotics Ontology"@en ;
-    rdfs:comment "Robotics-first OWL 2 / RDFS vocabulary for LEGO Education SPIKE Prime (45678-1): Technic parts modelled as modular robot hardware (controller, actuators, sensors, transmission, kinematic links, joint connectors), with port and connector-family interfaces and candidate robot designs for SHACL validation."@en ;
-    owl:versionInfo "0.3.0" .
+    rdfs:comment "Robotics-first OWL 2 / RDFS vocabulary for LEGO robotics sets (SPIKE Prime 45678-1, MINDSTORMS EV3 31313-1): Technic parts modelled as modular robot hardware (controller, actuators, sensors, transmission, kinematic links, joint connectors), with port and connector-family interfaces and candidate robot designs for SHACL validation."@en ;
+    owl:versionInfo "0.4.0" .
 
 #################################################################
 #   Part hierarchy (robotics roles)
@@ -29,7 +29,7 @@ lr:ControllerHub
     a owl:Class ;
     rdfs:subClassOf lr:Part ;
     rdfs:label "Controller Hub"@en ;
-    rdfs:comment "A battery-powered programmable controller that runs robot programs and drives actuators and sensors through LPF2 ports (e.g. the SPIKE Prime Large Hub)."@en .
+    rdfs:comment "A battery-powered programmable controller that runs robot programs and drives actuators and sensors through its electrical ports (e.g. the SPIKE Prime Large Hub or the EV3 Brick). Its ports are described by lr:hasHubProfile."@en .
 
 # --- Actuators --------------------------------------------------
 
@@ -43,7 +43,7 @@ lr:Motor
     a owl:Class ;
     rdfs:subClassOf lr:Actuator ;
     rdfs:label "Motor"@en ;
-    rdfs:comment "A rotary actuator with an axle output, connected to a controller hub via an LPF2 port."@en .
+    rdfs:comment "A rotary actuator with an axle output, connected to an electrical port of a controller hub."@en .
 
 lr:LargeMotor
     a owl:Class ;
@@ -82,6 +82,18 @@ lr:ForceSensor
     rdfs:subClassOf lr:Sensor ;
     rdfs:label "Force Sensor"@en ;
     rdfs:comment "A push-button sensor that measures applied force and detects press and release."@en .
+
+lr:TouchSensor
+    a owl:Class ;
+    rdfs:subClassOf lr:Sensor ;
+    rdfs:label "Touch Sensor"@en ;
+    rdfs:comment "A push-button sensor that only detects press and release; unlike a force sensor it does not measure how hard it is pressed."@en .
+
+lr:InfraredSensor
+    a owl:Class ;
+    rdfs:subClassOf lr:Sensor ;
+    rdfs:label "Infrared Sensor"@en ;
+    rdfs:comment "A sensor that estimates proximity from reflected infrared light and detects the signals of an infrared beacon or remote control."@en .
 
 # --- Transmission -----------------------------------------------
 
@@ -263,11 +275,153 @@ lr:Stud
 
 lr:LPF2Port
     a owl:NamedIndividual , lr:PortType ;
+    lr:portProtocol lr:LPF2 ;
     rdfs:label "LPF2 Port"@en ;
     rdfs:comment "A LEGO Powered Up (Power Functions 2) electrical port for hubs, motors and sensors."@en .
 
+lr:RJ12Port
+    a owl:NamedIndividual , lr:PortType ;
+    lr:portProtocol lr:RJ12 ;
+    rdfs:label "RJ12 Port"@en ;
+    rdfs:comment "A LEGO MINDSTORMS NXT / EV3 electrical port for hubs, motors and sensors: a 6-wire RJ12-style socket with an offset latch."@en .
+
 [] a owl:AllDifferent ;
-    owl:distinctMembers ( lr:PinHole lr:AxleHole lr:Stud lr:LPF2Port ) .
+    owl:distinctMembers ( lr:PinHole lr:AxleHole lr:Stud lr:LPF2Port lr:RJ12Port ) .
+
+#################################################################
+#   Electrical protocols & hub profiles
+#   A motor or sensor works on a hub only if both have a port type with the
+#   same lr:portProtocol, and the hub has a free port that accepts it.
+#################################################################
+
+lr:ElectricalProtocol
+    a owl:Class ;
+    rdfs:label "Electrical Protocol"@en ;
+    rdfs:comment "A family of plugs and signals through which hubs, motors and sensors work together. Devices of different protocols cannot be connected to each other."@en .
+
+lr:LPF2
+    a owl:NamedIndividual , lr:ElectricalProtocol ;
+    rdfs:label "LPF2"@en ;
+    rdfs:comment "LEGO Power Functions 2 / Powered Up, used by SPIKE, Robot Inventor and BOOST."@en .
+
+lr:RJ12
+    a owl:NamedIndividual , lr:ElectricalProtocol ;
+    rdfs:label "RJ12"@en ;
+    rdfs:comment "The MINDSTORMS NXT / EV3 cable system with RJ12-style plugs."@en .
+
+[] a owl:AllDifferent ;
+    owl:distinctMembers ( lr:LPF2 lr:RJ12 ) .
+
+lr:HubProfile
+    a owl:Class ;
+    rdfs:label "Hub Profile"@en ;
+    rdfs:comment "The electrical ports of one hub model, as port groups. Shared by every kit that contains that hub."@en .
+
+lr:PortGroup
+    a owl:Class ;
+    rdfs:label "Port Group"@en ;
+    rdfs:comment "Ports of a hub that are interchangeable: they have the same port type and accept the same devices. The number of ports is the number of lr:portLabel values."@en .
+
+lr:SpikePrimeHubProfile
+    a owl:NamedIndividual , lr:HubProfile ;
+    rdfs:label "SPIKE Prime Large Hub profile"@en ;
+    rdfs:comment "Six LPF2 ports, each for a motor or a sensor."@en ;
+    lr:hasPortGroup lr:SpikePrimeHubPorts .
+
+lr:SpikePrimeHubPorts
+    a owl:NamedIndividual , lr:PortGroup ;
+    rdfs:label "SPIKE Prime Large Hub ports A to F"@en ;
+    rdfs:comment "Universal ports: each accepts a motor or a sensor."@en ;
+    lr:groupPortType lr:LPF2Port ;
+    lr:acceptsDevice lr:Motor , lr:Sensor ;
+    lr:portLabel "A" , "B" , "C" , "D" , "E" , "F" .
+
+lr:EV3BrickProfile
+    a owl:NamedIndividual , lr:HubProfile ;
+    rdfs:label "EV3 Brick profile"@en ;
+    rdfs:comment "Four RJ12 output ports for motors and four RJ12 input ports for sensors."@en ;
+    lr:hasPortGroup lr:EV3MotorPorts , lr:EV3SensorPorts .
+
+lr:EV3MotorPorts
+    a owl:NamedIndividual , lr:PortGroup ;
+    rdfs:label "EV3 Brick output ports A to D"@en ;
+    rdfs:comment "Output ports: motors only."@en ;
+    lr:groupPortType lr:RJ12Port ;
+    lr:acceptsDevice lr:Motor ;
+    lr:portLabel "A" , "B" , "C" , "D" .
+
+lr:EV3SensorPorts
+    a owl:NamedIndividual , lr:PortGroup ;
+    rdfs:label "EV3 Brick input ports 1 to 4"@en ;
+    rdfs:comment "Input ports: sensors only."@en ;
+    lr:groupPortType lr:RJ12Port ;
+    lr:acceptsDevice lr:Sensor ;
+    lr:portLabel "1" , "2" , "3" , "4" .
+
+lr:portProtocol
+    a owl:ObjectProperty , owl:FunctionalProperty ;
+    rdfs:label "port protocol"@en ;
+    rdfs:comment "The electrical protocol of a port type. Mechanical port types such as pin holes have none."@en ;
+    rdfs:domain lr:PortType ;
+    rdfs:range lr:ElectricalProtocol .
+
+lr:hasHubProfile
+    a owl:ObjectProperty , owl:FunctionalProperty ;
+    rdfs:label "has hub profile"@en ;
+    rdfs:comment "Relates a controller hub in a kit to the description of its ports."@en ;
+    rdfs:domain lr:ControllerHub ;
+    rdfs:range lr:HubProfile .
+
+lr:hasPortGroup
+    a owl:ObjectProperty ;
+    rdfs:label "has port group"@en ;
+    rdfs:comment "Relates a hub profile to one of its groups of interchangeable ports."@en ;
+    rdfs:domain lr:HubProfile ;
+    rdfs:range lr:PortGroup .
+
+lr:groupPortType
+    a owl:ObjectProperty , owl:FunctionalProperty ;
+    rdfs:label "group port type"@en ;
+    rdfs:comment "The port type of every port in a port group."@en ;
+    rdfs:domain lr:PortGroup ;
+    rdfs:range lr:PortType .
+
+lr:acceptsDevice
+    a owl:ObjectProperty ;
+    rdfs:label "accepts device"@en ;
+    rdfs:comment "A class of parts (lr:Motor or lr:Sensor) that can be plugged into the ports of a port group."@en ;
+    rdfs:domain lr:PortGroup ;
+    rdfs:range owl:Class .
+
+lr:portLabel
+    a owl:DatatypeProperty ;
+    rdfs:label "port label"@en ;
+    rdfs:comment "The letter or number printed next to one port of a port group (e.g. \"A\" or \"1\")."@en ;
+    rdfs:domain lr:PortGroup ;
+    rdfs:range xsd:string .
+
+#################################################################
+#   Kits
+#################################################################
+
+lr:Kit
+    a owl:Class ;
+    rdfs:label "Kit"@en ;
+    rdfs:comment "A LEGO set whose parts can be used in a robot design."@en .
+
+lr:setNumber
+    a owl:DatatypeProperty , owl:FunctionalProperty ;
+    rdfs:label "set number"@en ;
+    rdfs:comment "The Rebrickable set number of a kit, with its version suffix (e.g. \"31313-1\")."@en ;
+    rdfs:domain lr:Kit ;
+    rdfs:range xsd:string .
+
+lr:inKit
+    a owl:ObjectProperty , owl:FunctionalProperty ;
+    rdfs:label "in kit"@en ;
+    rdfs:comment "Relates a catalogue part to the kit that lr:inKitQuantity counts. The same LEGO element in two kits is two catalogue parts with the same lr:rebrickablePartNum."@en ;
+    rdfs:domain lr:Part ;
+    rdfs:range lr:Kit .
 
 #################################################################
 #   Robot design & validation classes
@@ -325,7 +479,8 @@ lr:DriveWheel
 
 [] a owl:AllDisjointClasses ;
     owl:members ( lr:Part lr:PortType lr:RobotDesign lr:PartUsage lr:Connection
-                  lr:GearMeshPair lr:MotorMount lr:DriveWheel ) .
+                  lr:GearMeshPair lr:MotorMount lr:DriveWheel lr:Kit lr:HubProfile
+                  lr:PortGroup lr:ElectricalProtocol ) .
 
 #################################################################
 #   Datatype properties — part catalogue
@@ -369,7 +524,7 @@ lr:ldrawColorCode
 lr:inKitQuantity
     a owl:DatatypeProperty , owl:FunctionalProperty ;
     rdfs:label "in-kit quantity"@en ;
-    rdfs:comment "The number of this part (non-spare) supplied in the 45678-1 kit inventory."@en ;
+    rdfs:comment "The number of this part (non-spare) supplied in its kit (lr:inKit)."@en ;
     rdfs:domain lr:Part ;
     rdfs:range xsd:integer .
 
@@ -390,7 +545,7 @@ lr:hasLengthStuds
 lr:portCount
     a owl:DatatypeProperty ;
     rdfs:label "port count"@en ;
-    rdfs:comment "The number of ports or holes a part exposes (e.g. 6 LPF2 ports on the Large Hub, 15 pin holes on a 15-long beam)."@en ;
+    rdfs:comment "The number of ports or holes a part exposes (e.g. 6 electrical ports on the SPIKE Prime Large Hub, 15 pin holes on a 15-long beam)."@en ;
     rdfs:domain lr:Part ;
     rdfs:range xsd:integer .
 

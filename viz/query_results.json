@@ -1,7 +1,7 @@
 {
   "meta": {
     "set_num": "45678-1",
-    "triples": 1453,
+    "triples": 1690,
     "class_counts": [
       {
         "class": "lr:Part",
@@ -210,6 +210,22 @@
         "direct": 1,
         "total": 1,
         "pieces": 1
+      },
+      {
+        "class": "lr:InfraredSensor",
+        "label": "Infrared Sensor",
+        "depth": 2,
+        "direct": 0,
+        "total": 0,
+        "pieces": 0
+      },
+      {
+        "class": "lr:TouchSensor",
+        "label": "Touch Sensor",
+        "depth": 2,
+        "direct": 0,
+        "total": 0,
+        "pieces": 0
       },
       {
         "class": "lr:Transmission",

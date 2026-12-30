@@ -1,8 +1,8 @@
 # lego-robotics-kg
 
-A W3C RDF/OWL Knowledge Graph and SHACL constraint library that models LEGO Technic / Education SPIKE Prime (`45678-1`) as modular robotics hardware—kinematic links, joint connectors, transmissions, actuators, sensors, and controller hubs.
+A W3C RDF/OWL Knowledge Graph and SHACL constraint library that models LEGO Technic robotics sets, SPIKE Prime (`45678-1`) and MINDSTORMS EV3 (`31313-1`), as modular robotics hardware—kinematic links, joint connectors, transmissions, actuators, sensors, and controller hubs.
 
-Rather than treating LEGO elements as purely decorative bricks, this repository captures **functional robotics semantics** (gear tooth counts, center-to-center mesh distances, connector families, LPF2 port budgets, and kit inventory caps) so downstream AI agents and MCP servers can ground robot designs in deterministic physics and real part availability.
+Rather than treating LEGO elements as purely decorative bricks, this repository captures **functional robotics semantics** (gear tooth counts, center-to-center mesh distances, connector families, hub ports, and kit inventory caps) so downstream AI agents and MCP servers can ground robot designs in deterministic physics and real part availability.
 
 > **Live Showcase & Build Logs:** [rupam-tinkers.github.io/lego-robotics-ai](https://rupam-tinkers.github.io/lego-robotics-ai/)
 
@@ -16,6 +16,7 @@ lego-robotics-kg/
 │   ├── robotics_ontology.ttl     # OWL/RDFS schema for robotics hardware & candidate builds
 │   └── constraints.shacl.ttl     # 6 W3C SHACL-SPARQL physical & inventory validation shapes
 ├── data/
+│   ├── ev3_31313.ttl            # Generated RDF instance graph: 101 unique parts (601 pieces)
 │   ├── raw/                      # Unmodified Rebrickable CSV exports (gitignored / user-supplied)
 │   └── spike_prime_45678.ttl     # Generated RDF instance graph (~120 unique SPIKE Prime parts)
 ├── etl/
@@ -30,6 +31,7 @@ lego-robotics-kg/
 │   ├── generate_gearbox.py       # SPARQL-grounded generator for a 3:1 reduction gearbox
 │   └── 3to1_gearbox.ldr          # LDraw model with 0 STEP markers for BrickLink Studio
 ├── tests/
+│   ├── test_kits.py              # Every kit file against the ontology, hub ports and piece counts
 │   └── test_shacl_constraints.py # pytest + pySHACL positive and negative validation suite
 └── CLAUDE.md                     # Agent workspace conventions and schema guardrails
 ```
@@ -47,17 +49,30 @@ The OWL/RDFS ontology separates **physical kit inventory** from **candidate robo
 | **Kinematic Links** | `:KinematicLink` (`:Beam`, `:Frame`, `:Panel`) | Rigid structural members spanning mounting holes (`20 LDU = 1 stud`) |
 | **Joint Connectors** | `:JointConnector` (`:Pin`, `:Axle`, `:StudConnector`, `:Hinge`, `:BallJoint`) | Mechanical interfaces typed by BrickNet's 5 canonical connector families |
 | **Transmissions** | `:Transmission` (`:SpurGear`, `:BevelGear`, `:WormGear`, `:Rack`, `:WheelHub`) | Torque and rotational motion transfer elements |
-| **Actuators & Sensors** | `:Actuator` (`:Motor`), `:Sensor`, `:ControllerHub` | Powered LPF2 devices and the 6-port SPIKE Prime Large Hub |
+| **Actuators & Sensors** | `:Actuator` (`:Motor`), `:Sensor`, `:ControllerHub` | Powered devices and the hub they plug into |
+| **Kits & Hub Ports** | `:Kit`, `:HubProfile`, `:PortGroup`, `:ElectricalProtocol` | Which set a part comes from, which ports a hub has, and which plugs fit |
 | **Candidate Designs** | `:RobotDesign`, `:PartUsage`, `:PortConnection`, `:GearMesh`, `:MotorMount`, `:DriveWheel` | Graph representation of a proposed robot build for SHACL validation |
 
 ### Core Properties
 
 * `:ldrawId` (`xsd:string`) — Canonical LDraw part filename (e.g., `32270.dat`)
-* `:inKitQuantity` (`xsd:integer`) — Available part count inside kit `45678-1`
+* `:inKitQuantity` (`xsd:integer`) — Available part count inside its kit (`:inKit`)
 * `:connectorFamily` (`xsd:string`) — Constrained to `"Stud"`, `"Pin"`, `"Axle"`, `"Hinge"`, or `"Ball"`
 * `:hasToothCount` (`xsd:integer`) — Gear tooth count used for ratio and center-distance calculations
 * `:hasLengthStuds` (`xsd:decimal`) — Nominal span of structural links in studs
 * `:hasPortType` (`xsd:string`) — Electrical/mechanical interface type (e.g., `"LPF2"`)
+
+### Hubs and Plugs
+
+| Hub | Ports | Accept | Protocol |
+| :--- | :--- | :--- | :--- |
+| SPIKE Prime Large Hub | A to F | a motor or a sensor | `:LPF2` |
+| EV3 Brick | A to D | motors only | `:RJ12` |
+| EV3 Brick | 1 to 4 | sensors only | `:RJ12` |
+
+A motor or sensor works on a hub only if both use the same protocol, so EV3 and SPIKE electronics cannot be mixed.
+
+**Not checked yet:** the validation shapes below still assume the 6 ports of the SPIKE Prime hub and do not compare protocols. They are not ready for EV3 designs.
 
 ---
 
@@ -89,13 +104,14 @@ uv sync
 ```
 
 ### 3. Build the RDF Knowledge Graph (Optional — Prebuilt `.ttl` Included)
-`data/spike_prime_45678.ttl` is already checked into the repository. To regenerate it from scratch:
+`data/spike_prime_45678.ttl` and `data/ev3_31313.ttl` are already checked into the repository. To regenerate them from scratch:
 
-1. Download `parts.csv`, `colors.csv`, `inventories.csv`, and `inventory_parts.csv` from [Rebrickable Downloads](https://rebrickable.com/downloads/) into `data/raw/`.
+1. Download `parts.csv`, `colors.csv`, `inventories.csv`, and `inventory_parts.csv` from [Rebrickable Downloads](https://rebrickable.com/downloads/) into `data/raw/`. The script also reads `part_mappings.csv` and `color_mappings.csv` for the LDraw ids.
 2. Run the ETL pipeline:
 
 ```bash
-uv run python etl/build_kg.py
+uv run python etl/build_kg.py                  # SPIKE Prime
+uv run python etl/build_kg.py --kit 31313-1    # MINDSTORMS EV3
 ```
 
 ### 4. Run SHACL & SPARQL Verification Tests
