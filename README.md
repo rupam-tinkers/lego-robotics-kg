@@ -14,7 +14,7 @@ Rather than treating LEGO elements as purely decorative bricks, this repository 
 lego-robotics-kg/
 ├── ontology/
 │   ├── robotics_ontology.ttl     # OWL/RDFS schema for robotics hardware & candidate builds
-│   └── constraints.shacl.ttl     # 7 W3C SHACL-SPARQL physical & inventory validation shapes
+│   └── constraints.shacl.ttl     # 8 W3C SHACL-SPARQL physical & inventory validation shapes
 ├── data/
 │   ├── ev3_31313.ttl            # Generated RDF instance graph: 101 unique parts (601 pieces)
 │   ├── raw/                      # Unmodified Rebrickable CSV exports (gitignored / user-supplied)
@@ -78,7 +78,7 @@ A motor or sensor works on a hub only if both use the same protocol, so an EV3 m
 
 ## SHACL Validation Shapes (`ontology/constraints.shacl.ttl`)
 
-`ontology/constraints.shacl.ttl` defines 7 deterministic `sh:NodeShape` rules targeting `:RobotDesign` graphs (validated via `pyshacl` with `advanced=True`):
+`ontology/constraints.shacl.ttl` defines 8 deterministic `sh:NodeShape` rules targeting `:RobotDesign` graphs (validated via `pyshacl` with `advanced=True`):
 
 1. **`InventoryCapShape`** — Sums `:usedQuantity` per `:usesPart` and rejects designs exceeding `:inKitQuantity` or referencing parts outside the kits. With `:inventoryMode "unlimited"` the quantities are not limited, but unknown parts are still rejected.
 2. **`HubPortBudgetShape`** — Ensures the `:Motor` and `:Sensor` usages fit the ports of the hub in the design, read from its `:HubProfile`: 6 devices of any kind on SPIKE Prime, 4 motors and 4 sensors on EV3. A design without a hub is checked against the hubs of the loaded kits.
@@ -87,6 +87,7 @@ A motor or sensor works on a hub only if both use the same protocol, so an EV3 m
 5. **`GearMeshDistanceShape`** — Checks that meshing spur gears satisfy `((T_driver + T_driven) / 16.0) * 20.0` LDU center-to-center spacing within `0.1` LDU.
 6. **`MotorDualAnchorShape`** — Requires every `:Motor` usage to declare a `:MotorMount` with `:anchorCount >= 2` so motor torque does not twist a single-pin joint free.
 7. **`SymmetricDriveWheelShape`** — Enforces matching `:wheelPart` URIs and `:effectiveGearRatio` values across `"left"` and `"right"` `:DriveWheel` entries.
+8. **`UsageQuantityShape`** — Requires every `:usedQuantity` to be a whole number of 1 or more, so a negative count cannot cancel real parts.
 
 To validate a design, load the ontology, the `data/*.ttl` file of each kit the builder has, and the design into one graph.
 

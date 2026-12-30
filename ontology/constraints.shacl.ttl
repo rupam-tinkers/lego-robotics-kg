@@ -57,6 +57,7 @@ lrsh:InventoryCapShape
                   $this lr:hasPartUsage ?usage .
                   ?usage lr:usesPart ?part ;
                          lr:usedQuantity ?quantity .
+                  FILTER (isNumeric(?quantity) && xsd:decimal(STR(?quantity)) >= 1)
                 }
                 GROUP BY $this ?part
               }
@@ -105,6 +106,7 @@ lrsh:HubPortBudgetShape
                   $this lr:hasPartUsage ?usage .
                   ?usage lr:usesPart ?part ;
                          lr:usedQuantity ?quantity .
+                  FILTER (isNumeric(?quantity) && xsd:decimal(STR(?quantity)) >= 1)
                   BIND (EXISTS { ?part rdf:type/rdfs:subClassOf* lr:Motor } AS ?isMotor)
                   FILTER (?isMotor || EXISTS { ?part rdf:type/rdfs:subClassOf* lr:Sensor })
                   ?protocol rdf:type lr:ElectricalProtocol .
@@ -124,6 +126,7 @@ lrsh:HubPortBudgetShape
                     $this lr:hasPartUsage ?usage .
                     ?usage lr:usesPart ?hub ;
                            lr:usedQuantity ?hubs .
+                    FILTER (isNumeric(?hubs) && xsd:decimal(STR(?hubs)) >= 1)
                   } UNION {
                     $this rdf:type lr:RobotDesign .
                     ?hub lr:inKit ?kit .
@@ -323,6 +326,34 @@ lrsh:SymmetricDriveWheelShape
               OPTIONAL { ?rightWheel lr:partName ?rightLabel }
               BIND (COALESCE(STR(?leftLabel), STR(?leftWheel)) AS ?leftName)
               BIND (COALESCE(STR(?rightLabel), STR(?rightWheel)) AS ?rightName)
+            }
+            """ ;
+    ] .
+
+#################################################################
+#   8. Usage quantity
+#################################################################
+
+lrsh:UsageQuantityShape
+    a sh:NodeShape ;
+    sh:targetClass lr:RobotDesign ;
+    rdfs:label "Usage quantity"@en ;
+    rdfs:comment "Every part usage states how many copies it uses, as a whole number of 1 or more. The inventory and hub port counts leave out other quantities, so a negative one cannot cancel real parts."@en ;
+    sh:sparql [
+        a sh:SPARQLConstraint ;
+        sh:prefixes <https://rupam-tinkers.github.io/lego-robotics-kg/shapes> ;
+        sh:message "Part usage {?usage} ({?partName}) has the quantity {?found}. Set lr:usedQuantity to a whole number of 1 or more, or remove the usage."@en ;
+        sh:select """
+            SELECT $this ?usage ?partName ?found (?usage AS ?value)
+            WHERE {
+              $this lr:hasPartUsage ?usage .
+              OPTIONAL { ?usage lr:usedQuantity ?quantity }
+              BIND (xsd:decimal(STR(?quantity)) AS ?number)
+              FILTER (!COALESCE(isNumeric(?quantity) && ?number >= 1 && FLOOR(?number) = ?number, false))
+              OPTIONAL { ?usage lr:usesPart ?part }
+              OPTIONAL { ?part lr:partName ?name }
+              BIND (COALESCE(STR(?name), STR(?part), "no part") AS ?partName)
+              BIND (COALESCE(STR(?quantity), "missing") AS ?found)
             }
             """ ;
     ] .
