@@ -95,6 +95,10 @@ NEGATIVE_FIXTURES = {
            WHERE  { rover:rightWheel lr:effectiveGearRatio ?r }""",
         "at ratio 2.333",
     ),
+    "UsageQuantityShape": (
+        "DELETE { rover:bushes lr:usedQuantity ?q } WHERE { rover:bushes lr:usedQuantity ?q }",
+        "has the quantity missing",
+    ),
 }
 
 
@@ -205,6 +209,35 @@ def test_part_missing_from_kit_counts_as_zero_stock(onto, kit, shapes):
     assert {r["shape"] for r in results} == {LRSH.InventoryCapShape}
     assert any("a part not in the kit" in r["message"] and "provides 0" in r["message"]
                for r in results)
+
+
+@pytest.mark.parametrize("quantity", ["0", "-4", "0.5", '"two"', '"two"^^xsd:integer'])
+def test_quantity_must_be_a_whole_number_of_one_or_more(onto, kit, shapes, quantity):
+    update = f"""PREFIX xsd: <http://www.w3.org/2001/XMLSchema#>
+                DELETE {{ rover:bushes lr:usedQuantity ?q }} INSERT {{ rover:bushes lr:usedQuantity {quantity} }}
+                WHERE  {{ rover:bushes lr:usedQuantity ?q }}"""
+    conforms, results = run_shacl(onto, kit, shapes, rover_design(update))
+    assert not conforms
+    assert {r["shape"] for r in results} == {LRSH.UsageQuantityShape}, results
+
+
+def test_negative_quantity_cannot_hide_extra_motors(onto, kit, shapes):
+    """Six motors and two sensors on six ports, with a usage of -4 motors to cancel some."""
+    update = """INSERT DATA {
+        rover:design lr:hasPartUsage rover:extra , rover:minus ;
+            lr:hasMotorMount rover:extraMount , rover:minusMount .
+        rover:extra a lr:PartUsage ; lr:usesPart lrdata:part_54696 ; lr:usedQuantity 4 .
+        rover:minus a lr:PartUsage ; lr:usesPart lrdata:part_54696 ; lr:usedQuantity -4 .
+        rover:extraMount a lr:MotorMount ; lr:motorUsage rover:extra ; lr:anchorCount 2 .
+        rover:minusMount a lr:MotorMount ; lr:motorUsage rover:minus ; lr:anchorCount 2 .
+    }"""
+    conforms, results = run_shacl(onto, kit, shapes, rover_design(
+        "PREFIX lrdata: <https://rupam-tinkers.github.io/lego-robotics-kg/data/45678-1#>" + update))
+    assert not conforms
+    messages = {r["shape"]: r["message"] for r in results}
+    assert set(messages) == {LRSH.UsageQuantityShape, LRSH.HubPortBudgetShape, LRSH.InventoryCapShape}
+    assert "has the quantity -4" in messages[LRSH.UsageQuantityShape]
+    assert "uses 8 motors and sensors" in messages[LRSH.HubPortBudgetShape]
 
 
 # --- summary table ----------------------------------------------------------------
