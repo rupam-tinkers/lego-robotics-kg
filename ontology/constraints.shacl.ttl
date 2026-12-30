@@ -11,7 +11,7 @@
 #
 #   Validate a candidate lr:RobotDesign against the kit:
 #     data graph   = ontology/robotics_ontology.ttl
-#                  + data/spike_prime_45678.ttl
+#                  + the file in data/ of each kit the builder has
 #                  + the design graph
 #     shapes graph = this file
 #   e.g. pyshacl.validate(data, shacl_graph=shapes, advanced=True)
@@ -23,7 +23,7 @@
 <https://rupam-tinkers.github.io/lego-robotics-kg/shapes>
     a owl:Ontology ;
     rdfs:label "LEGO Robotics design constraints"@en ;
-    rdfs:comment "Deterministic SHACL guardrails for candidate SPIKE Prime (45678-1) robot designs: kit inventory, hub ports, connector compatibility, gear geometry, motor mounting and drive symmetry."@en ;
+    rdfs:comment "Deterministic SHACL guardrails for candidate robot designs: kit inventory, hub ports, plug types, connector compatibility, gear geometry, motor mounting and drive symmetry."@en ;
     owl:imports <https://rupam-tinkers.github.io/lego-robotics-kg/ontology> ;
     sh:declare
         [ sh:prefix "lr" ;
@@ -43,13 +43,13 @@ lrsh:InventoryCapShape
     a sh:NodeShape ;
     sh:targetClass lr:RobotDesign ;
     rdfs:label "Inventory cap"@en ;
-    rdfs:comment "The total used quantity of each kit part, summed over all part usages, must not exceed its lr:inKitQuantity; parts absent from the kit have quantity 0."@en ;
+    rdfs:comment "The total used quantity of each kit part, summed over all part usages, must not exceed its lr:inKitQuantity; parts absent from the kits have quantity 0. A design with lr:inventoryMode \"unlimited\" may use any quantity of a part that is in the kits' data, but still no unknown part."@en ;
     sh:sparql [
         a sh:SPARQLConstraint ;
         sh:prefixes <https://rupam-tinkers.github.io/lego-robotics-kg/shapes> ;
-        sh:message "Part {?partName} ({?part}) is used {?used} times but the SPIKE Prime 45678-1 kit provides {?available}. Reduce its lr:usedQuantity or substitute an equivalent part with spare stock."@en ;
+        sh:message "Part {?partName} ({?part}) is used {?used} times but the {?kitName} kit provides {?available}. Reduce its lr:usedQuantity or substitute an equivalent part with spare stock."@en ;
         sh:select """
-            SELECT $this ?part ?partName ?used ?available (?part AS ?value)
+            SELECT $this ?part ?partName ?used ?kitName ?available (?part AS ?value)
             WHERE {
               {
                 SELECT $this ?part (SUM(?quantity) AS ?used)
@@ -62,9 +62,21 @@ lrsh:InventoryCapShape
               }
               OPTIONAL { ?part lr:inKitQuantity ?kitQuantity }
               OPTIONAL { ?part lr:partName ?name }
+              OPTIONAL { ?part lr:inKit/rdfs:label ?ownLabel }
+              OPTIONAL {
+                SELECT $this (GROUP_CONCAT(STR(?label); separator=" or ") AS ?allKits)
+                WHERE { $this rdf:type lr:RobotDesign . ?kit rdf:type lr:Kit ; rdfs:label ?label }
+                GROUP BY $this
+              }
+              BIND (COALESCE(STR(?ownLabel), ?allKits) AS ?kitLabel)
+              BIND (IF(STRSTARTS(?kitLabel, "LEGO "), STRAFTER(?kitLabel, "LEGO "), ?kitLabel) AS ?kitName)
               BIND (COALESCE(?kitQuantity, 0) AS ?available)
               BIND (COALESCE(STR(?name), "a part not in the kit") AS ?partName)
               FILTER (?used > ?available)
+              FILTER (!BOUND(?kitQuantity) || NOT EXISTS {
+                $this lr:inventoryMode ?mode .
+                FILTER (STR(?mode) = "unlimited")
+              })
             }
             """ ;
     ] .
@@ -77,33 +89,118 @@ lrsh:HubPortBudgetShape
     a sh:NodeShape ;
     sh:targetClass lr:RobotDesign ;
     rdfs:label "Hub port budget"@en ;
-    rdfs:comment "Motors and sensors each occupy one LPF2 port; the SPIKE Prime Large Hub has 6."@en ;
+    rdfs:comment "Motors and sensors each occupy one hub port that accepts them. The ports come from the lr:HubProfile of the hubs in the design, counted per electrical protocol. A design without a hub is checked against the hubs of the kits."@en ;
     sh:sparql [
         a sh:SPARQLConstraint ;
         sh:prefixes <https://rupam-tinkers.github.io/lego-robotics-kg/shapes> ;
-        sh:message "Design uses {?devices} motors and sensors but the SPIKE Prime Large Hub has only 6 LPF2 ports. Remove {?excess} motor or sensor usage(s)."@en ;
+        sh:message "Design uses {?devices} {?kind} but the {?hubName} has only {?ports} {?plug} ports for {?kind}. Remove {?excess} of them."@en ;
         sh:select """
-            SELECT $this ?devices ?excess
+            SELECT $this ?devices ?kind ?hubName ?ports ?plug ?excess
             WHERE {
+              # Devices per protocol. A device without a known plug counts for every protocol.
               {
-                SELECT $this (SUM(?quantity) AS ?devices)
+                SELECT $this ?protocol (SUM(IF(?isMotor, ?quantity, 0)) AS ?motors)
+                                       (SUM(IF(?isMotor, 0, ?quantity)) AS ?sensors)
                 WHERE {
                   $this lr:hasPartUsage ?usage .
                   ?usage lr:usesPart ?part ;
                          lr:usedQuantity ?quantity .
-                  FILTER (EXISTS { ?part rdf:type/rdfs:subClassOf* lr:Motor }
-                          || EXISTS { ?part rdf:type/rdfs:subClassOf* lr:Sensor })
+                  BIND (EXISTS { ?part rdf:type/rdfs:subClassOf* lr:Motor } AS ?isMotor)
+                  FILTER (?isMotor || EXISTS { ?part rdf:type/rdfs:subClassOf* lr:Sensor })
+                  ?protocol rdf:type lr:ElectricalProtocol .
+                  FILTER (EXISTS { ?part lr:hasPortType/lr:portProtocol ?protocol }
+                          || NOT EXISTS { ?part lr:hasPortType/lr:portProtocol ?anyProtocol })
                 }
-                GROUP BY $this
+                GROUP BY $this ?protocol
               }
-              BIND (?devices - 6 AS ?excess)
-              FILTER (?devices > 6)
+              # Hub ports per protocol: one row per hub usage and port.
+              {
+                SELECT $this ?protocol (SUM(?hubs) AS ?allPorts)
+                       (SUM(IF(?takesMotor, ?hubs, 0)) AS ?motorPorts)
+                       (SUM(IF(?takesSensor, ?hubs, 0)) AS ?sensorPorts)
+                       (GROUP_CONCAT(DISTINCT ?name; separator=" + ") AS ?hubName)
+                WHERE {
+                  {
+                    $this lr:hasPartUsage ?usage .
+                    ?usage lr:usesPart ?hub ;
+                           lr:usedQuantity ?hubs .
+                  } UNION {
+                    $this rdf:type lr:RobotDesign .
+                    ?hub lr:inKit ?kit .
+                    BIND (1 AS ?hubs)
+                    FILTER NOT EXISTS {
+                      $this lr:hasPartUsage/lr:usesPart/lr:hasHubProfile ?usedProfile .
+                    }
+                  }
+                  ?hub lr:hasHubProfile ?profile .
+                  ?profile rdfs:label ?profileLabel ;
+                           lr:hasPortGroup ?group .
+                  ?group lr:groupPortType/lr:portProtocol ?protocol ;
+                         lr:portLabel ?port .
+                  BIND (EXISTS { ?group lr:acceptsDevice lr:Motor } AS ?takesMotor)
+                  BIND (EXISTS { ?group lr:acceptsDevice lr:Sensor } AS ?takesSensor)
+                  BIND (STRBEFORE(CONCAT(STR(?profileLabel), " profile"), " profile") AS ?name)
+                }
+                GROUP BY $this ?protocol
+              }
+              # Report motors or sensors alone only where some ports refuse them.
+              { BIND ("motors" AS ?kind) } UNION { BIND ("sensors" AS ?kind) }
+              UNION { BIND ("motors and sensors" AS ?kind) }
+              BIND (?motors > ?motorPorts && ?motorPorts < ?allPorts AS ?motorsOver)
+              BIND (?sensors > ?sensorPorts && ?sensorPorts < ?allPorts AS ?sensorsOver)
+              FILTER (IF(?kind = "motors", ?motorsOver,
+                      IF(?kind = "sensors", ?sensorsOver,
+                         !?motorsOver && !?sensorsOver && ?motors + ?sensors > ?allPorts)))
+              BIND (IF(?kind = "motors", ?motors,
+                    IF(?kind = "sensors", ?sensors, ?motors + ?sensors)) AS ?devices)
+              BIND (IF(?kind = "motors", ?motorPorts,
+                    IF(?kind = "sensors", ?sensorPorts, ?allPorts)) AS ?ports)
+              BIND (?devices - ?ports AS ?excess)
+              ?protocol rdfs:label ?protocolLabel .
+              BIND (STR(?protocolLabel) AS ?plug)
             }
             """ ;
     ] .
 
 #################################################################
-#   3. Connector compatibility
+#   3. Protocol compatibility
+#################################################################
+
+lrsh:ProtocolCompatibilityShape
+    a sh:NodeShape ;
+    sh:targetClass lr:RobotDesign ;
+    rdfs:label "Protocol compatibility"@en ;
+    rdfs:comment "Every motor and sensor needs a hub in the design whose ports have the same electrical protocol: an RJ12 plug does not fit an LPF2 port, nor the other way round. A design without a hub is not checked."@en ;
+    sh:sparql [
+        a sh:SPARQLConstraint ;
+        sh:prefixes <https://rupam-tinkers.github.io/lego-robotics-kg/shapes> ;
+        sh:message "{?deviceName} ({?usage}) has an {?plug} plug, but no hub in the design has {?plug} ports. Replace it with a motor or sensor that fits the hub, or add a hub with {?plug} ports."@en ;
+        sh:select """
+            SELECT $this ?usage ?deviceName ?plug (?usage AS ?value)
+            WHERE {
+              $this lr:hasPartUsage ?usage .
+              ?usage lr:usesPart ?device .
+              FILTER (EXISTS { ?device rdf:type/rdfs:subClassOf* lr:Motor }
+                      || EXISTS { ?device rdf:type/rdfs:subClassOf* lr:Sensor })
+              ?device lr:hasPortType/lr:portProtocol ?protocol .
+              FILTER EXISTS {
+                $this lr:hasPartUsage/lr:usesPart ?anyHub .
+                ?anyHub rdf:type/rdfs:subClassOf* lr:ControllerHub .
+              }
+              FILTER NOT EXISTS {
+                $this lr:hasPartUsage/lr:usesPart/lr:hasHubProfile ?profile .
+                ?profile lr:hasPortGroup/lr:groupPortType/lr:portProtocol ?protocol .
+              }
+              ?protocol rdfs:label ?protocolLabel .
+              OPTIONAL { ?device lr:partName ?name }
+              BIND (STR(?protocolLabel) AS ?plug)
+              BIND (COALESCE(STR(?name), STR(?device)) AS ?deviceName)
+            }
+            """ ;
+    ] .
+
+#################################################################
+#   4. Connector compatibility
 #################################################################
 
 lrsh:ConnectorCompatibilityShape
@@ -128,7 +225,7 @@ lrsh:ConnectorCompatibilityShape
     ] .
 
 #################################################################
-#   4. Gear mesh centre distance
+#   5. Gear mesh centre distance
 #################################################################
 
 lrsh:GearMeshDistanceShape
@@ -161,7 +258,7 @@ lrsh:GearMeshDistanceShape
     ] .
 
 #################################################################
-#   5. Motor dual anchor
+#   6. Motor dual anchor
 #################################################################
 
 lrsh:MotorDualAnchorShape
@@ -198,7 +295,7 @@ lrsh:MotorDualAnchorShape
     ] .
 
 #################################################################
-#   6. Symmetric drive wheels
+#   7. Symmetric drive wheels
 #################################################################
 
 lrsh:SymmetricDriveWheelShape
