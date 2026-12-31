@@ -154,3 +154,22 @@ def test_explorer_writes_self_contained_html(explorer_output):
                   "Kinematic Links", "Joint Connectors"):
         assert group in page
     assert "LDraw ID" in page and "Teeth" in page and "Length" in page  # tooltip fields
+
+
+def test_explorer_draws_another_kit(tmp_path):
+    proc = subprocess.run([sys.executable, str(EXPLORER), "--kit", "31313", "--out-dir", str(tmp_path)],
+                          capture_output=True, text=True, cwd=tmp_path)
+    assert proc.returncode == 0, proc.stderr
+    assert [path.name for path in tmp_path.iterdir()] == ["kg_explorer_ev3_31313.html"]
+    page = (tmp_path / "kg_explorer_ev3_31313.html").read_text(encoding="utf-8")
+    assert "LEGO MINDSTORMS EV3 31313-1 Knowledge Graph" in page and "SPIKE Prime 45678-1" not in page
+    assert page.count('"shape": "dot"') == 101         # every kit part
+    for node_id in ("lrdata:part_95658", "lrdata:part_32270", "lr:SpurGear"):
+        assert f'"id": "{node_id}"' in page
+
+
+def test_explorer_names_the_missing_kit(tmp_path):
+    proc = subprocess.run([sys.executable, str(EXPLORER), "--kit", "1-1", "--out-dir", str(tmp_path)],
+                          capture_output=True, text=True, cwd=tmp_path)
+    assert proc.returncode != 0 and "No data for set 1-1" in proc.stderr
+    assert not list(tmp_path.iterdir())

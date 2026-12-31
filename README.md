@@ -24,7 +24,9 @@ lego-robotics-kg/
 ├── queries/
 │   └── *.rq                      # Competency SPARQL queries (gear ratios, beams, hub ports)
 ├── viz/
-│   └── kg_explorer.html          # Self-contained interactive PyVis Knowledge Graph explorer
+│   ├── generate_explorer.py      # Draws the explorer of any set in data/ (--kit 31313-1)
+│   ├── kg_explorer.html          # Self-contained interactive PyVis Knowledge Graph explorer: SPIKE Prime
+│   └── kg_explorer_ev3_31313.html # The same for MINDSTORMS EV3
 ├── docs/
 │   └── physical_audit_v3.md      # What happened when the v3 rover was built with real bricks
 ├── examples/
@@ -140,7 +142,7 @@ Run the SPARQL-backed gearbox generator, which queries `data/spike_prime_45678.t
 uv run python examples/generate_gearbox.py
 ```
 
-Open `examples/3to1_gearbox.ldr` in BrickLink Studio to inspect the assembly and step-by-step instructions, or open `viz/kg_explorer.html` in any browser to explore the graph interactively.
+Open `examples/3to1_gearbox.ldr` in BrickLink Studio to inspect the assembly and step-by-step instructions, or open `viz/kg_explorer.html` (SPIKE Prime) or `viz/kg_explorer_ev3_31313.html` (EV3) in any browser to explore the graph interactively. For a set you added, draw its graph with `uv run python viz/generate_explorer.py --kit <number>`.
 
 ---
 
