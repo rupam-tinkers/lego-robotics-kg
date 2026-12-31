@@ -231,3 +231,6 @@ data/raw/*.csv.gz
 
 # Generated kit instance graph IS committed
 !data/spike_prime_45678.ttl
+
+# Sets that users add with etl/build_kg.py --kit (built-in sets have their own names)
+data/set_*.ttl

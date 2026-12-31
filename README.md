@@ -20,7 +20,7 @@ lego-robotics-kg/
 │   ├── raw/                      # Unmodified Rebrickable CSV exports (gitignored / user-supplied)
 │   └── spike_prime_45678.ttl     # Generated RDF instance graph: 94 unique parts (524 pieces)
 ├── etl/
-│   └── build_kg.py               # Deterministic rdflib ETL transforming Rebrickable CSVs to Turtle
+│   └── build_kg.py               # Deterministic rdflib ETL transforming Rebrickable CSVs of any set to Turtle
 ├── queries/
 │   └── *.rq                      # Competency SPARQL queries (gear ratios, beams, hub ports)
 ├── viz/
@@ -31,6 +31,7 @@ lego-robotics-kg/
 │   ├── generate_gearbox.py       # SPARQL-grounded generator for a 3:1 reduction gearbox
 │   └── 3to1_gearbox.ldr          # LDraw model with 0 STEP markers for BrickLink Studio
 ├── tests/
+│   ├── test_any_set.py           # Adding a set by its number, with small made-up Rebrickable files
 │   ├── test_hub_rules.py         # Hub ports, plugs and unlimited mode across kits
 │   ├── test_kits.py              # Every kit file against the ontology, hub ports and piece counts
 │   └── test_shacl_constraints.py # pytest + pySHACL positive and negative validation suite
@@ -117,6 +118,14 @@ uv sync
 uv run python etl/build_kg.py                  # SPIKE Prime
 uv run python etl/build_kg.py --kit 31313-1    # MINDSTORMS EV3
 ```
+
+**Add any other LEGO set** by the number on its box:
+
+```bash
+uv run python etl/build_kg.py --kit 45544 --download
+```
+
+This downloads the Rebrickable files you do not have yet (about 20 MB) and writes `data/set_45544_1.ttl`, which stays on your computer. The [MCP server](https://github.com/rupam-tinkers/lego-kg-mcp) finds it at its next start. Read the `WARNINGS` it prints: they name hubs, motors and sensors with unknown ports or plugs, without a 3D model, or without a collision shape. The port rules cannot fully check designs that use those.
 
 ### 4. Run SHACL & SPARQL Verification Tests
 
