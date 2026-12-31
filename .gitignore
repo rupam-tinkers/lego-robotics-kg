@@ -234,3 +234,4 @@ data/raw/*.csv.gz
 
 # Sets that users add with etl/build_kg.py --kit (built-in sets have their own names)
 data/set_*.ttl
+viz/kg_explorer_set_*.html

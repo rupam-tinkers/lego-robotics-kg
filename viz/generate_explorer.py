@@ -7,6 +7,11 @@ graph, then:
     hierarchy, port types and kit parts
 
     uv run python viz/generate_explorer.py
+
+With --kit it draws only the network, for any set that etl/build_kg.py has written to data/, and
+names the page after the data file (31313-1 -> viz/kg_explorer_ev3_31313.html):
+
+    uv run python viz/generate_explorer.py --kit 31313-1
 """
 
 import argparse
@@ -21,12 +26,13 @@ from rdflib.namespace import RDF, RDFS
 
 ROOT = Path(__file__).resolve().parents[1]
 ONTOLOGY_PATH = ROOT / "ontology" / "robotics_ontology.ttl"
-KIT_PATH = ROOT / "data" / "spike_prime_45678.ttl"
+DATA_DIR = ROOT / "data"
+DEFAULT_KIT = "45678-1"
 QUERY_DIR = ROOT / "queries"
 OUT_DIR = ROOT / "viz"
 
 LR = Namespace("https://rupam-tinkers.github.io/lego-robotics-kg/ontology#")
-LRDATA = Namespace("https://rupam-tinkers.github.io/lego-robotics-kg/data/45678-1#")
+KIT_BASE = "https://rupam-tinkers.github.io/lego-robotics-kg/data/"
 
 MAX_CELL_WIDTH = 34
 
@@ -67,20 +73,29 @@ NETWORK_INIT = "network = new vis.Network(container, data, options);"
 
 # --- loading and querying -------------------------------------------------------
 
-def load_graph() -> Graph:
+def kit_path(set_num: str) -> Path:
+    """The data file of a set, found by the set number inside it."""
+    for path in sorted(DATA_DIR.glob("*.ttl")):
+        if f'lr:setNumber "{set_num}"' in path.read_text(encoding="utf-8"):
+            return path
+    raise SystemExit(f"No data for set {set_num}. Build it first: "
+                     f"uv run python etl/build_kg.py --kit {set_num}")
+
+
+def load_graph(path: Path) -> Graph:
     g = Graph()
     g.bind("lr", LR)
-    g.bind("lrdata", LRDATA)
     g.parse(ONTOLOGY_PATH, format="turtle")
-    g.parse(KIT_PATH, format="turtle")
+    g.parse(path, format="turtle")
     return g
 
 
 def curie(term) -> str:
     text = str(term)
-    for prefix, ns in (("lr", LR), ("lrdata", LRDATA)):
-        if text.startswith(str(ns)):
-            return f"{prefix}:{text[len(str(ns)):]}"
+    if text.startswith(str(LR)):
+        return f"lr:{text[len(str(LR)):]}"
+    if text.startswith(KIT_BASE):  # A graph holds one kit, so lrdata: is that kit.
+        return f"lrdata:{text.partition('#')[2]}"
     return text
 
 
@@ -251,7 +266,7 @@ def build_network(g: Graph) -> Network:
     return net
 
 
-def header_html() -> str:
+def header_html(kit_name: str) -> str:
     swatches = "".join(
         f"<span style='display:inline-block;margin-right:16px'>"
         f"<span style='display:inline-block;width:12px;height:12px;border-radius:50%;"
@@ -260,7 +275,7 @@ def header_html() -> str:
     )
     return (
         "<div style='font:13px sans-serif;margin:8px 12px;color:#222'>"
-        "<h1 style='font-size:20px;margin:4px 0 10px'>LEGO SPIKE Prime 45678-1 Knowledge Graph</h1>"
+        f"<h1 style='font-size:20px;margin:4px 0 10px'>{html.escape(kit_name)} Knowledge Graph</h1>"
         f"{swatches}"
         "<br><span style='color:#666'>Boxes are classes (outline = group), dots are kit parts "
         "(sized by quantity), diamonds are port types. Hover for details.</span></div>"
@@ -302,18 +317,27 @@ def render_explorer(g: Graph) -> str:
     assert NETWORK_INIT in page, "pyvis template changed; tooltip fix cannot be injected"
     page = page.replace(NETWORK_INIT, TOOLTIP_FIX + "                  " + NETWORK_INIT, 1)
     assert "<body>" in page, "pyvis template changed; header cannot be injected"
-    return page.replace("<body>", "<body>" + header_html(), 1)
+    return page.replace("<body>", "<body>" + header_html(label_of(g, g.value(None, RDF.type, LR.Kit))), 1)
 
 
 # --- entry point ----------------------------------------------------------------
 
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    parser.add_argument("--kit", default=DEFAULT_KIT, metavar="SET", help="set number, such as 31313-1")
     parser.add_argument("--out-dir", type=Path, default=OUT_DIR)
     args = parser.parse_args()
     args.out_dir.mkdir(parents=True, exist_ok=True)
 
-    g = load_graph()
+    set_num = args.kit if "-" in args.kit else f"{args.kit}-1"
+    data_path = kit_path(set_num)
+    g = load_graph(data_path)
+    if set_num != DEFAULT_KIT:
+        page_path = args.out_dir / f"kg_explorer_{data_path.stem}.html"
+        page_path.write_text(render_explorer(g), encoding="utf-8")
+        print(f"Wrote {page_path} ({page_path.stat().st_size // 1024} KB)")
+        return
+
     results, failures = {}, {}
     for path in sorted(QUERY_DIR.glob("*.rq")):
         try:
@@ -335,7 +359,7 @@ def main() -> None:
     ))
 
     payload = {
-        "meta": {"set_num": "45678-1", "triples": len(g), "class_counts": counts},
+        "meta": {"set_num": DEFAULT_KIT, "triples": len(g), "class_counts": counts},
         "queries": results,
     }
     json_path = args.out_dir / "query_results.json"

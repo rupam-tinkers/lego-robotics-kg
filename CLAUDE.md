@@ -4,7 +4,7 @@
 Standalone W3C Semantic Web repository for LEGO robotics sets, **SPIKE Prime (45678-1)** and **MINDSTORMS EV3 (31313-1)**:
 - **OWL/RDFS Ontology** (`ontology/robotics_ontology.ttl`): Functional robotics semantics (torque transmission, ports, connectors, kinematics, and candidate robot designs).
 - **ETL & Instance Graph** (`etl/build_kg.py [--kit 31313-1]` -> `data/spike_prime_45678.ttl`, `data/ev3_31313.ttl`): Kit-scoped RDF triples derived from Rebrickable CSVs.
-- **Competency Queries & Visualization** (`queries/*.rq`, `viz/kg_explorer.html`): SPARQL queries and interactive PyVis graph export.
+- **Competency Queries & Visualization** (`queries/*.rq`, `viz/kg_explorer.html`, `viz/kg_explorer_ev3_31313.html`): SPARQL queries and interactive PyVis graph export (`viz/generate_explorer.py [--kit 31313-1]`). Regenerate both pages after changing the ontology or the kit data.
 - **SHACL Guardrails** (`ontology/constraints.shacl.ttl`): Deterministic physical and inventory constraints validated via `pyshacl`.
 
 ## Canonical Namespaces
