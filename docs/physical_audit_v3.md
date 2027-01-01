@@ -56,11 +56,11 @@ Driving, turning and bumps lower these numbers.
 
 The notes above are what the builder saw and felt. Nothing was measured with a tool: not the tipping angle, the grip of the wheels, the stiffness of the cables, or the load the lift and its two mounting pins can take. The gravity check gave 63.5 LDU (25 mm) of margin for the model. It was not run for the first build, where the hub sat further back (finding 4).
 
-[p03]: https://rupam-tinkers.github.io/lego-robotics-ai/assets/stage3/real_build_result/03_step06_frame_first_fitted_on_underside.webp
-[p04]: https://rupam-tinkers.github.io/lego-robotics-ai/assets/stage3/real_build_result/04_step06_frame_refitted_on_top.webp
-[p05]: https://rupam-tinkers.github.io/lego-robotics-ai/assets/stage3/real_build_result/05_step07_hub_mounted_top_view.webp
-[p07]: https://rupam-tinkers.github.io/lego-robotics-ai/assets/stage3/real_build_result/07_step12_color_sensor_attached_underside.webp
-[p08]: https://rupam-tinkers.github.io/lego-robotics-ai/assets/stage3/real_build_result/08_finished_rover_top_view_with_cables.webp
-[p09]: https://rupam-tinkers.github.io/lego-robotics-ai/assets/stage3/real_build_result/09_finished_rover_right_side.webp
-[p13]: https://rupam-tinkers.github.io/lego-robotics-ai/assets/stage3/real_build_result/13_real_vs_model_right_side.webp
-[video]: https://rupam-tinkers.github.io/lego-robotics-ai/assets/stage3/real_build_result/WorkingModel01.mp4
+[p03]: https://rupam-tinkers.github.io/lego-robotics-ai/assets/stage3/real_build_result_spike_Prime/03_step06_frame_first_fitted_on_underside.webp
+[p04]: https://rupam-tinkers.github.io/lego-robotics-ai/assets/stage3/real_build_result_spike_Prime/04_step06_frame_refitted_on_top.webp
+[p05]: https://rupam-tinkers.github.io/lego-robotics-ai/assets/stage3/real_build_result_spike_Prime/05_step07_hub_mounted_top_view.webp
+[p07]: https://rupam-tinkers.github.io/lego-robotics-ai/assets/stage3/real_build_result_spike_Prime/07_step12_color_sensor_attached_underside.webp
+[p08]: https://rupam-tinkers.github.io/lego-robotics-ai/assets/stage3/real_build_result_spike_Prime/08_finished_rover_top_view_with_cables.webp
+[p09]: https://rupam-tinkers.github.io/lego-robotics-ai/assets/stage3/real_build_result_spike_Prime/09_finished_rover_right_side.webp
+[p13]: https://rupam-tinkers.github.io/lego-robotics-ai/assets/stage3/real_build_result_spike_Prime/13_real_vs_model_right_side.webp
+[video]: https://rupam-tinkers.github.io/lego-robotics-ai/assets/stage3/real_build_result_spike_Prime/WorkingModel01.mp4

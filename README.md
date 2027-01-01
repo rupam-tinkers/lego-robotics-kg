@@ -28,6 +28,7 @@ lego-robotics-kg/
 │   ├── kg_explorer.html          # Self-contained interactive PyVis Knowledge Graph explorer: SPIKE Prime
 │   └── kg_explorer_ev3_31313.html # The same for MINDSTORMS EV3
 ├── docs/
+│   ├── physical_audit_ev3_rover.md # The same for the EV3 rover, with its cable routes
 │   └── physical_audit_v3.md      # What happened when the v3 rover was built with real bricks
 ├── examples/
 │   ├── generate_gearbox.py       # SPARQL-grounded generator for a 3:1 reduction gearbox
